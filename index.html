@@ -587,10 +587,12 @@ function xEntries(s){const out=[];s.exercises.forEach(e=>{const ds=e.sets.filter
   const reps=same?(tm?vals[0]:(num(vals[0])||vals[0])):vals.join('/');
   const ws=ds.map(x=>num(x.aw)).filter(Boolean);
   out.push({date:s.start,session:s.dayName,name:(e.name||'').trim(),sets:ds.length,reps,w:ws.length?Math.max(...ws):'',notes:e.notes||''})});
-  if(out.length&&s.notes)out[0].notes=[out[0].notes,s.notes].filter(Boolean).join(' · ');return out}
+  if(out.length&&s.notes)out[0].notes=[out[0].notes,s.notes].filter(Boolean).join(' · ');
+  if(out.length){out[0].first=true;out[0].day=(s.dayName||'')+(s.by==='client'?' (solo)':'');if(out.length>1)out[1].dayRow=out[0].day;else out[0].notes=[out[0].day,out[0].notes].filter(Boolean).join(' · ')}
+  return out}
 function xClient(wb,c,ss,sheet,dash){
   const ws=wb.addWorksheet(sheet,{views:[{showGridLines:false}],properties:{tabColor:{argb:'FF'+XC.week}}});
-  ws.columns=[2,24,15,26,8,10,11,8,30].map(w=>({width:w}));
+  ws.columns=[2,20,10,32,8,10,11,8,30].map(w=>({width:w}));
   xBand(ws,2,c.name,XC.navy,XC.white,16);
   if(dash){const b=ws.getCell('B3');b.value={text:'← Back to Dashboard',hyperlink:"#'Dashboard'!A1"};b.font={size:9,color:{argb:'FF2343E8'},underline:true}}
   const weeks=ss.length?Math.max(1,Math.round((xWeek(ss[ss.length-1].start)-xWeek(ss[0].start))/6048e5)+1):0;
@@ -604,10 +606,13 @@ function xClient(wb,c,ss,sheet,dash){
   const block=(n,label,rows)=>{xBand(ws,r,`WEEK ${n}${label?'    '+label:''}`,XC.week,XC.white);r++;
     xHead(ws,r,[['B','Date'],['C','Session'],['D','Exercise'],['E','Sets'],['F','Reps'],['G','Weight'],['H','RPE'],['I','Notes']]);r++;
     const cnt=Math.max(10,rows.length);for(let k=0;k<cnt;k++){xBody(ws,r,'B','I');const e=rows[k];
-      if(e){const d=ws.getCell('B'+r);d.value=xDate(e.date);d.numFmt='ddd mmm d';ws.getCell('C'+r).value=e.session;ws.getCell('D'+r).value=e.name;ws.getCell('E'+r).value=e.sets;ws.getCell('F'+r).value=e.reps;ws.getCell('G'+r).value=e.w;ws.getCell('I'+r).value=e.notes;all.push(e)}
+      if(e){if(e.first){const d=ws.getCell('B'+r);d.value=xDate(e.date);d.numFmt='ddd, mmm d';d.font={size:10,bold:true};const sc=ws.getCell('C'+r);sc.value=e.sn;sc.font={size:10,bold:true};
+          if(k>0)xCols.forEach(col=>{const x=ws.getCell(col+r);x.border={...xBorder,top:{style:'medium',color:{argb:'FF'+XC.lab}}}})}
+        if(e.dayRow){const d=ws.getCell('B'+r);d.value=e.dayRow;d.font={size:9,italic:true,color:{argb:'FF596070'}}}
+        ws.getCell('D'+r).value=e.name;ws.getCell('E'+r).value=e.sets;ws.getCell('F'+r).value=e.reps;ws.getCell('G'+r).value=e.w;ws.getCell('I'+r).value=e.notes;all.push(e)}
       r++}r++};
   let n=0;
-  [...byWeek.keys()].sort((a,b)=>a-b).forEach(k=>{const rows=byWeek.get(k).sort((a,b)=>a.start-b.start).flatMap(xEntries);if(!rows.length)return;n++;block(n,`${fShort(k)} - ${fShort(k+6*864e5)}`,rows)});
+  [...byWeek.keys()].sort((a,b)=>a-b).forEach(k=>{const rows=byWeek.get(k).sort((a,b)=>a.start-b.start).flatMap((x,i)=>xEntries(x)).map(e=>e);let sn=0;rows.forEach(e=>{if(e.first)e.sn=++sn});if(!rows.length)return;n++;block(n,`${fShort(k)} - ${fShort(k+6*864e5)}`,rows)});
   if(!n)block(1,'',[]);
   const logEnd=Math.max(r+200,logStart+400);
   /* sections above the log */
