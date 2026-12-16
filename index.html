@@ -586,43 +586,56 @@ function xEntries(s){const out=[];s.exercises.forEach(e=>{const ds=e.sets.filter
   const vals=ds.map(x=>tm?(x.at||0)+'s':String(x.ar||0));const same=vals.every(v=>v===vals[0]);
   const reps=same?(tm?vals[0]:(num(vals[0])||vals[0])):vals.join('/');
   const ws=ds.map(x=>num(x.aw)).filter(Boolean);
-  out.push({date:s.start,session:s.dayName,name:(e.name||'').trim(),sets:ds.length,reps,w:ws.length?Math.max(...ws):'',notes:e.notes||''})});
+  const e1=Math.max(0,...ds.filter(x=>num(x.aw)>0&&num(x.ar)>0&&num(x.ar)<=15).map(x=>num(x.aw)*(1+num(x.ar)/30)));
+  let vol=0;ds.forEach(x=>{vol+=num(x.aw)*num(x.ar)});
+  out.push({date:s.start,session:s.dayName,name:(e.name||'').trim(),tm,sets:ds.length,reps,w:ws.length?Math.max(...ws):'',maxR:Math.max(0,...ds.map(x=>num(x.ar))),maxT:Math.max(0,...ds.map(x=>num(x.at))),e1,vol,notes:e.notes||''})});
   if(out.length&&s.notes)out[0].notes=[out[0].notes,s.notes].filter(Boolean).join(' · ');
   if(out.length){out[0].first=true;out[0].day=(s.dayName||'')+(s.by==='client'?' (solo)':'');if(out.length>1)out[1].dayRow=out[0].day;else out[0].notes=[out[0].day,out[0].notes].filter(Boolean).join(' · ')}
   return out}
+const xKey=n=>(n||'').trim().toLowerCase();
 function xClient(wb,c,ss,sheet,dash){
   const ws=wb.addWorksheet(sheet,{views:[{showGridLines:false}],properties:{tabColor:{argb:'FF'+XC.week}}});
-  ws.columns=[2,20,10,32,8,10,11,8,30].map(w=>({width:w}));
+  ws.columns=[2,24,11,11,11,11,11,13,30].map(w=>({width:w}));
   xBand(ws,2,c.name,XC.navy,XC.white,16);
   if(dash){const b=ws.getCell('B3');b.value={text:'← Back to Dashboard',hyperlink:"#'Dashboard'!A1"};b.font={size:9,color:{argb:'FF2343E8'},underline:true}}
-  const weeks=ss.length?Math.max(1,Math.round((xWeek(ss[ss.length-1].start)-xWeek(ss[0].start))/6048e5)+1):0;
-  const prof=[['Primary Goal',c.goal||'','Days / Week',weeks?Math.round(ss.length/weeks*10)/10:''],['Start Date',xDate(c.created||(ss[0]&&ss[0].start)||Date.now()),'Status','Active'],['Injuries / Notes',c.notes||'','Next Review','']];
-  prof.forEach(([l1,v1,l2,v2],k)=>{const r=5+k;ws.mergeCells(`C${r}:D${r}`);ws.mergeCells(`E${r}:F${r}`);ws.mergeCells(`G${r}:I${r}`);
-    [['B',l1],['E',l2]].forEach(([a,t])=>{const x=ws.getCell(a+r);x.value=t;x.fill=xFill(XC.lab);x.font={bold:true,size:10,color:{argb:'FFFFFFFF'}};x.alignment={vertical:'middle',indent:1}});
-    [['C',v1],['G',v2]].forEach(([a,v])=>{const x=ws.getCell(a+r);x.value=v;x.fill=xFill(XC.val);x.font={size:10};x.alignment={vertical:'middle',indent:1,wrapText:true};if(v instanceof Date)x.numFmt='mmm d, yyyy'})});
-  /* training log first, so the tracker formulas know its range */
+  const nW=ss.length?Math.max(1,Math.round((xWeek(ss[ss.length-1].start)-xWeek(ss[0].start))/6048e5)+1):0;
+  const prof=[['Primary Goal',c.goal||'','Days / Week',nW?Math.round(ss.length/nW*10)/10:''],['Start Date',xDate(c.created||(ss[0]&&ss[0].start)||Date.now()),'Status','Active'],['Injuries / Notes',c.notes||'','Next Review','']];
+  prof.forEach(([l1,v1,l2,v2],k)=>{const r=5+k;ws.mergeCells(`C${r}:E${r}`);ws.mergeCells(`F${r}:G${r}`);ws.mergeCells(`H${r}:I${r}`);
+    [['B',l1],['F',l2]].forEach(([a,t])=>{const x=ws.getCell(a+r);x.value=t;x.fill=xFill(XC.lab);x.font={bold:true,size:10,color:{argb:'FFFFFFFF'}};x.alignment={vertical:'middle',indent:1}});
+    [['C',v1],['H',v2]].forEach(([a,v])=>{const x=ws.getCell(a+r);x.value=v;x.fill=xFill(XC.val);x.font={size:10};x.alignment={vertical:'middle',indent:1,wrapText:true};if(v instanceof Date)x.numFmt='mmm d, yyyy'})});
+  /* gather weeks */
   const byWeek=new Map();ss.forEach(s=>{const k=xWeek(s.start);if(!byWeek.has(k))byWeek.set(k,[]);byWeek.get(k).push(s)});
-  const w0=ss.length?xWeek(ss[0].start):xWeek(Date.now());let r=33;const logStart=35;const all=[];
-  const block=(n,label,rows)=>{xBand(ws,r,`WEEK ${n}${label?'    '+label:''}`,XC.week,XC.white);r++;
-    xHead(ws,r,[['B','Date'],['C','Session'],['D','Exercise'],['E','Sets'],['F','Reps'],['G','Weight'],['H','RPE'],['I','Notes']]);r++;
-    const cnt=Math.max(10,rows.length);for(let k=0;k<cnt;k++){xBody(ws,r,'B','I');const e=rows[k];
+  const weeks=[];[...byWeek.keys()].sort((a,b)=>a-b).forEach(k=>{const list=byWeek.get(k).sort((a,b)=>a.start-b.start);const rows=list.flatMap(xEntries);if(!rows.length)return;
+    let sn=0;rows.forEach(e=>{if(e.first)e.sn=++sn});weeks.push({k,n:weeks.length+1,list,rows})});
+  const all=weeks.flatMap(w=>w.rows);
+  /* lifts */
+  const cnt=new Map(),meta=new Map();all.forEach(e=>{const k=xKey(e.name);if(!k)return;cnt.set(k,(cnt.get(k)||0)+1);const m=meta.get(k)||{name:e.name,w:0,tm:0,e1:0};if(e.w!=='')m.w++;if(e.tm)m.tm++;m.e1=Math.max(m.e1,e.e1);meta.set(k,m)});
+  const rank=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const weighted=rank.filter(k=>meta.get(k).w>0);
+  const trackLifts=weighted.slice(0,8).map(k=>meta.get(k).name);
+  const gridLifts=[...weighted.slice(0,8),...rank.filter(k=>meta.get(k).w===0).slice(0,2)];
+  const shown=weeks.slice(-7);
+  /* layout */
+  const R={tr:9,grid:20};R.gridRows=gridLifts.length||1;R.tot=R.grid+2+R.gridRows;R.wu=R.tot+4+1;R.log=R.wu+11;
+  const logStart=R.log+4;
+  /* training log */
+  let r=R.log+2;
+  const block=(w,label)=>{xBand(ws,r,`WEEK ${w?w.n:1}${label?'    '+label:''}`,XC.week,XC.white);r++;
+    xHead(ws,r,[['B','Date'],['C','Session'],['D','Exercise','E'],['F','Sets'],['G','Reps'],['H','Weight'],['I','Notes']]);r++;
+    const rows=w?w.rows:[];const n=Math.max(10,rows.length);
+    for(let k=0;k<n;k++){xBody(ws,r,'B','I',['D#:E#']);const e=rows[k];
       if(e){if(e.first){const d=ws.getCell('B'+r);d.value=xDate(e.date);d.numFmt='ddd, mmm d';d.font={size:10,bold:true};const sc=ws.getCell('C'+r);sc.value=e.sn;sc.font={size:10,bold:true};
-          if(k>0)xCols.forEach(col=>{const x=ws.getCell(col+r);x.border={...xBorder,top:{style:'medium',color:{argb:'FF'+XC.lab}}}})}
+          if(k>0)xCols.forEach(col=>{ws.getCell(col+r).border={...xBorder,top:{style:'medium',color:{argb:'FF'+XC.lab}}}})}
         if(e.dayRow){const d=ws.getCell('B'+r);d.value=e.dayRow;d.font={size:9,italic:true,color:{argb:'FF596070'}}}
-        ws.getCell('D'+r).value=e.name;ws.getCell('E'+r).value=e.sets;ws.getCell('F'+r).value=e.reps;ws.getCell('G'+r).value=e.w;ws.getCell('I'+r).value=e.notes;all.push(e)}
+        ws.getCell('D'+r).value=e.name;ws.getCell('F'+r).value=e.sets;ws.getCell('G'+r).value=e.reps;ws.getCell('H'+r).value=e.w;ws.getCell('I'+r).value=e.notes}
       r++}r++};
-  let n=0;
-  [...byWeek.keys()].sort((a,b)=>a-b).forEach(k=>{const rows=byWeek.get(k).sort((a,b)=>a.start-b.start).flatMap((x,i)=>xEntries(x)).map(e=>e);let sn=0;rows.forEach(e=>{if(e.first)e.sn=++sn});if(!rows.length)return;n++;block(n,`${fShort(k)} - ${fShort(k+6*864e5)}`,rows)});
-  if(!n)block(1,'',[]);
+  weeks.forEach(w=>block(w,`${fShort(w.k)} - ${fShort(w.k+6*864e5)}`));if(!weeks.length)block(null,'');
   const logEnd=Math.max(r+200,logStart+400);
-  /* sections above the log */
-  xBand(ws,9,'PROGRESS TRACKER  ·  type a lift; weights pull automatically from every week below',XC.gold,XC.navy);
-  xHead(ws,10,[['B','Lift to Track'],['C','First (lbs)'],['D','Latest (lbs)'],['E','Best (lbs)'],['F','Change'],['G','Times Logged','H']]);
-  ['I'].forEach(k=>ws.getCell(k+10).fill=xFill(XC.white));
-  const cnt=new Map();all.forEach(e=>{if(e.name&&e.w!=='')cnt.set(e.name,(cnt.get(e.name)||0)+1)});
-  const lifts=[...cnt.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]);
-  const D=`$D$${logStart}:$D$${logEnd}`,G=`$G$${logStart}:$G$${logEnd}`;
-  for(let k=0;k<8;k++){const row=11+k;xBody(ws,row,'B','H',[`G#:H#`]);const L=lifts[k]||'';ws.getCell('B'+row).value=L||null;
+  const D=`$D$${logStart}:$D$${logEnd}`,G=`$H$${logStart}:$H$${logEnd}`;
+  /* 1. progress tracker with arrows + est 1RM */
+  xBand(ws,R.tr,'PROGRESS TRACKER  ·  type a lift; weights pull automatically from every week below',XC.gold,XC.navy);
+  xHead(ws,R.tr+1,[['B','Lift to Track'],['C','First (lbs)'],['D','Latest (lbs)'],['E','Best (lbs)'],['F','Change'],['G','Est. 1RM'],['H','Times Logged'],['I','']]);
+  for(let k=0;k<8;k++){const row=R.tr+2+k;xBody(ws,row,'B','H');ws.getCell('D'+row).alignment={horizontal:'center',vertical:'middle'};const L=trackLifts[k]||'';ws.getCell('B'+row).value=L||null;
     const hit=all.filter(e=>e.name===L);const wsx=hit.filter(e=>e.w!=='').map(e=>e.w);
     const first=wsx.length?wsx[0]:'',latest=wsx.length?wsx[wsx.length-1]:'',best=wsx.length?Math.max(...wsx):'';
     const f=(formula,result)=>({formula,result:L?result:''});
@@ -630,13 +643,36 @@ function xClient(wb,c,ss,sheet,dash){
     ws.getCell('D'+row).value=f(`IF($B${row}="","",IFERROR(LOOKUP(2,1/((${D}=$B${row})*(${G}<>"")),${G}),""))`,latest);
     ws.getCell('E'+row).value=f(`IF($B${row}="","",IFERROR(AGGREGATE(14,6,${G}/(${D}=$B${row}),1),""))`,best);
     ws.getCell('F'+row).value=f(`IF(AND(ISNUMBER(C${row}),ISNUMBER(D${row})),D${row}-C${row},"")`,first!==''?latest-first:'');
-    ws.getCell('G'+row).value=f(`IF($B${row}="","",COUNTIF(${D},$B${row}))`,hit.length);
-    ws.getCell('F'+row).numFmt='+0;-0;0'}
-  xBand(ws,20,"WARM-UP  ·  this client's routine to run before each session",XC.teal,XC.white);
-  xHead(ws,21,[['B',''],['C','Warm-Up Exercise','D'],['E','Reps / Duration','F'],['G','Notes / Cues','I']]);
+    ws.getCell('F'+row).numFmt='"▲ "General;"▼ "General;"– "0';
+    const m=L&&meta.get(xKey(L));if(m&&m.e1){ws.getCell('G'+row).value=Math.round(m.e1);}
+    ws.getCell('H'+row).value=f(`IF($B${row}="","",COUNTIF(${D},$B${row}))`,hit.length)}
+  const fr=`F${R.tr+2}:F${R.tr+9}`;
+  ws.addConditionalFormatting({ref:fr,rules:[{type:'cellIs',operator:'greaterThan',formulae:['0'],priority:1,style:{font:{color:{argb:'FF15803D'},bold:true}}},{type:'cellIs',operator:'lessThan',formulae:['0'],priority:2,style:{font:{color:{argb:'FFC2410C'},bold:true}}}]});
+  /* 2. progress by week grid */
+  xBand(ws,R.grid,'PROGRESS BY WEEK  ·  top weight each week (seconds or reps for moves without weight)',XC.gold,XC.navy);
+  const gc=['C','D','E','F','G','H','I'];
+  xHead(ws,R.grid+1,[['B','Lift'],...shown.map((w,i)=>[gc[i],`Wk ${w.n}\n${fShort(w.k)}`])]);ws.getRow(R.grid+1).height=30;
+  gc.forEach(col=>{ws.getCell(col+(R.grid+1)).alignment={horizontal:'center',vertical:'middle',wrapText:true}});
+  if(!gridLifts.length){xBody(ws,R.grid+2,'B','I');ws.getCell('B'+(R.grid+2)).value='Log a few sessions to see progress here.'}
+  gridLifts.forEach((k,i)=>{const row=R.grid+2+i,m=meta.get(k);xBody(ws,row,'B','I');['D','I'].forEach(col=>ws.getCell(col+row).alignment={horizontal:'center',vertical:'middle'});
+    const unit=m.w>0?'':m.tm?' (sec)':' (reps)';ws.getCell('B'+row).value=m.name+unit;let nums=0;
+    shown.forEach((w,j)=>{const es=w.rows.filter(e=>xKey(e.name)===k);if(!es.length)return;
+      const v=m.w>0?Math.max(0,...es.map(e=>num(e.w))):m.tm?Math.max(...es.map(e=>e.maxT)):Math.max(...es.map(e=>e.maxR));
+      if(v){ws.getCell(gc[j]+row).value=v;nums++}});
+    if(nums>1)ws.addConditionalFormatting({ref:`C${row}:I${row}`,rules:[{type:'colorScale',priority:10+i,cfvo:[{type:'min'},{type:'max'}],color:[{argb:'FFF3F5FA'},{argb:'FF7B90F0'}]}]})});
+  /* 4. weekly totals */
+  const tr0=R.tot;xHead(ws,tr0,[['B','Weekly totals'],...shown.map((w,i)=>[gc[i],`Wk ${w.n}`])]);
+  const totals=[['Sessions',w=>{const solo=w.list.filter(s=>s.by==='client'&&w.rows.some(e=>e.date===s.start)).length;const n=w.rows.filter(e=>e.first).length;return solo?`${n} (${solo} solo)`:n}],
+    ['Sets done',w=>w.rows.reduce((a,e)=>a+e.sets,0)],['Volume (lbs)',w=>Math.round(w.rows.reduce((a,e)=>a+e.vol,0))]];
+  totals.forEach(([lab,fn],i)=>{const row=tr0+1+i;xBody(ws,row,'B','I');['D','I'].forEach(col=>ws.getCell(col+row).alignment={horizontal:'center',vertical:'middle'});const b=ws.getCell('B'+row);b.value=lab;b.font={size:10,bold:true};
+    shown.forEach((w,j)=>{const x=ws.getCell(gc[j]+row);x.value=fn(w);if(lab.startsWith('Volume'))x.numFmt='#,##0'})});
+  if(shown.length>1)ws.addConditionalFormatting({ref:`C${tr0+3}:I${tr0+3}`,rules:[{type:'colorScale',priority:30,cfvo:[{type:'min'},{type:'max'}],color:[{argb:'FFF3F5FA'},{argb:'FF7B90F0'}]}]});
+  /* warm-up */
+  xBand(ws,R.wu,"WARM-UP  ·  this client's routine to run before each session",XC.teal,XC.white);
+  xHead(ws,R.wu+1,[['B',''],['C','Warm-Up Exercise','E'],['F','Reps / Duration','G'],['H','Notes / Cues','I']]);
   const wus=[],seen=new Set();(c.programs||[]).forEach(p=>p.days.forEach(d=>(d.warmup||[]).forEach(w=>{const k=w.name.toLowerCase();if(!seen.has(k)){seen.add(k);wus.push({...w,day:d.name})}})));
-  for(let k=22;k<=29;k++){xBody(ws,k,'B','I',['C#:D#','E#:F#','G#:I#']);const w=wus[k-22];if(w){ws.getCell('C'+k).value=w.name;ws.getCell('E'+k).value=w.dose;ws.getCell('G'+k).value=w.day}}
-  xBand(ws,31,'TRAINING LOG BY WEEK  ·  fill the next empty week as the client trains',XC.gold,XC.navy);
+  for(let k=0;k<8;k++){const row=R.wu+2+k;xBody(ws,row,'B','I',['C#:E#','F#:G#','H#:I#']);const w=wus[k];['C','F','H'].forEach(col=>{ws.getCell(col+row).alignment={horizontal:'left',vertical:'middle',indent:1}});if(w){ws.getCell('C'+row).value=w.name;ws.getCell('F'+row).value=w.dose;ws.getCell('H'+row).value=w.day}}
+  xBand(ws,R.log,'TRAINING LOG BY WEEK  ·  fill the next empty week as the client trains',XC.gold,XC.navy);
   return ws}
 function buildXL(ExcelJS,list){
   const wb=new ExcelJS.Workbook();wb.creator='Repbook';wb.calcProperties.fullCalcOnLoad=true;
