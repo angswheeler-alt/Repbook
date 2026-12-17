@@ -71,7 +71,8 @@ main{padding:16px 0 120px}
 .stats b{display:block;font-family:"Barlow Condensed";font-size:30px;line-height:1}
 .stats span{font-size:13px;color:var(--mute)}
 .tabs{display:flex;gap:4px;overflow-x:auto}
-.tabs button{background:none;border:0;border-bottom:3px solid transparent;min-height:48px;padding:0 14px;font-weight:600;color:var(--mute)}
+.tabs{scrollbar-width:none;margin-inline:-16px;padding-inline:8px}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;white-space:nowrap;background:none;border:0;border-bottom:3px solid transparent;min-height:48px;padding:0 12px;font-weight:600;color:var(--mute)}
 .tabs .on{color:var(--ink);border-color:var(--acc)}
 .prog{margin-top:20px}
 .ph{display:flex;align-items:center;gap:6px;margin-bottom:10px}
@@ -163,6 +164,17 @@ main{padding:16px 0 120px}
 .cal.today{border-color:var(--acc)}.cal.today b{color:var(--acc)}
 .cal.sel{background:var(--acc);border-color:var(--acc)}.cal.sel span,.cal.sel b{color:var(--on)}.cal.sel em i{background:var(--on)}.cal.sel em i.t{opacity:.6}
 .wd.any{background:var(--soft);border-radius:14px;padding:10px;border:0;margin-top:6px}
+.ctabs{margin:10px 0 4px}
+.nbar{margin:8px 0}.nbar b{font-weight:600}.nbar span{font-variant-numeric:tabular-nums}.nbar small{color:var(--mute)}.nbar .bar{height:12px;margin-top:4px}
+.water{margin-top:14px}.water small{color:var(--mute)}
+.cups{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cup{width:32px;height:40px;border:2px solid var(--acc);border-radius:4px 4px 10px 10px;background:none;padding:0}.cup.full{background:linear-gradient(to top,var(--acc) 85%,transparent 85%)}
+.meal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}.meal h4{font-size:20px}
+.fitem{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.fitem span{display:grid}.fitem b{font-weight:600}.fitem small{color:var(--mute);font-size:13px}
+.recent{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.recent button{flex:none;display:grid;text-align:start;border:1px solid var(--line);background:var(--fld);border-radius:12px;padding:6px 10px;font-weight:600;font-size:14px;max-width:200px}.recent small{font-weight:400;color:var(--mute);font-size:12px}
+.ntab{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.ntab th{text-align:center;font-size:12px;color:var(--mute);padding:6px 4px;border-bottom:1px solid var(--line)}
+.ntab td{text-align:center;padding:8px 4px;border-bottom:1px solid var(--line)}.ntab td:first-child{text-align:start;display:grid;font-weight:600}.ntab td small{font-weight:400;color:var(--mute);font-size:11px}
+.ntab td.ok{color:#15803d;font-weight:700}.ntab td.lo{color:var(--mute)}.ntab td.hi{color:var(--hot);font-weight:700}.ntab tr.tap{cursor:pointer}
+.chk2{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:14px}.chk2 input{width:22px;height:22px}
 .side{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .side h4{font-size:20px;margin-bottom:6px}
 .side ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
@@ -299,7 +311,8 @@ function runOp(o){switch(o.t){
   case'm':return sb.from('measures').upsert({id:o.id,client_id:o.cid,data:o.data,by:o.by||'trainer'});
   case'dm':return sb.from('measures').delete().eq('id',o.id);
   case'cm':return sb.rpc('client_save_measure',{p_token:o.tok,p_m:o.data});
-  case'cdm':return sb.rpc('client_delete_measure',{p_token:o.tok,p_id:o.id})}}
+  case'cdm':return sb.rpc('client_delete_measure',{p_token:o.tok,p_id:o.id});
+  case'cn':return sb.rpc('client_save_nutri',{p_token:o.tok,p_n:o.data})}}
 async function flush(){if(flushing||!sb||!unsaved())return;flushing=true;setSync();let fail=0;
   for(const k of Object.keys(OB)){const o=OB[k];if(!o)continue;
     try{const r=await runOp(o);
@@ -323,14 +336,16 @@ function applyOB(){Object.values(OB).forEach(o=>{
   else if(o.t==='s'||o.t==='cs')S.sessions[o.id]={...o.data,id:o.id};else if(o.t==='ds'||o.t==='cds')delete S.sessions[o.id];
   else if(o.t==='acc'){S.access=S.access||{};S.access[o.id]=o.on}
   else if(o.t==='tp'){S.templates=S.templates||{};S.templates[o.id]={...o.data,id:o.id}}else if(o.t==='dtp'&&S.templates)delete S.templates[o.id];
+  else if(o.t==='cn'){S.nutri=S.nutri||{};S.nutri[o.data.day]=o.data}
   else if(o.t==='m'||o.t==='cm'){S.measures=S.measures||{};S.measures[o.id]={...o.data,id:o.id}}else if((o.t==='dm'||o.t==='cdm')&&S.measures)delete S.measures[o.id]})}
 function saveTpl(t){S.templates=S.templates||{};S.templates[t.id]=t;enqueue('tp'+t.id,{t:'tp',id:t.id,data:cl(t)})}
 function delTpl(id){delete S.templates[id];enqueue('tp'+id,{t:'dtp',id})}
 function saveMeasure(m){S.measures=S.measures||{};S.measures[m.id]=m;if(mode==='db')enqueue('m'+m.id,{t:'m',id:m.id,cid:m.cid,by:m.by,data:cl(m)});else if(mode==='client')enqueue('m'+m.id,{t:'cm',id:m.id,tok:ctoken(),data:cl(m)})}
 function delMeasure(id){delete S.measures[id];if(mode==='db')enqueue('m'+id,{t:'dm',id});else if(mode==='client')enqueue('m'+id,{t:'cdm',id,tok:ctoken()})}
 const snapKey=()=>'repbook.snap.'+ident();
-function snap(){ls.set(snapKey(),{clients:S.clients,sessions:S.sessions,access:S.access||{},templates:S.templates||{},measures:S.measures||{},at:Date.now()})}
-async function loadTrainer(){const [a,b,t,m]=await Promise.all([sb.from('clients').select('id,data,client_access,client_token'),sb.from('sessions').select('id,data,by'),sb.from('templates').select('id,data'),sb.from('measures').select('id,data,by,client_id')]);
+function snap(){ls.set(snapKey(),{clients:S.clients,sessions:S.sessions,access:S.access||{},templates:S.templates||{},measures:S.measures||{},nutriAll:S.nutriAll||{},at:Date.now()})}
+async function loadTrainer(){const since=dkey(Date.now()-90*864e5);const [a,b,t,m,nu]=await Promise.all([sb.from('clients').select('id,data,client_access,client_token'),sb.from('sessions').select('id,data,by'),sb.from('templates').select('id,data'),sb.from('measures').select('id,data,by,client_id'),sb.from('nutrition').select('client_id,day,data').gte('day',since)]);
+  if(nu.error)throw nu.error;const NA={};nu.data.forEach(r=>{(NA[r.client_id]=NA[r.client_id]||{})[r.day]={...r.data,day:r.day}});S.nutriAll=NA;
   if(a.error||b.error||t.error||m.error)throw a.error||b.error||t.error||m.error;
   const T={};t.data.forEach(r=>{T[r.id]={...r.data,id:r.id}});S.templates=T;
   const M={};m.data.forEach(r=>{M[r.id]={...r.data,id:r.id,cid:r.client_id,by:r.by}});S.measures=M;
@@ -341,16 +356,16 @@ async function loadTrainer(){const [a,b,t,m]=await Promise.all([sb.from('clients
   offline=false;snap()}
 async function trainerStart(user){S.uid=user.id;S.me=(user.user_metadata&&user.user_metadata.name)||'';mode='db';obLoad();S.view=S.view==='workout'?'workout':'home';render();
   try{await loadTrainer();if(S.me)sb.from('trainers').upsert({id:user.id,name:S.me}).then(()=>{})}
-  catch(e){console.warn(e);const sn=ls.get(snapKey());if(sn){S.clients=sn.clients;S.sessions=sn.sessions;S.access=sn.access;S.templates=sn.templates||{};S.measures=sn.measures||{};applyOB();offline=true;toast("Offline. Showing what's saved on this phone")}else toast("Couldn't load your clients. Check your connection")}
+  catch(e){console.warn(e);const sn=ls.get(snapKey());if(sn){S.clients=sn.clients;S.sessions=sn.sessions;S.access=sn.access;S.templates=sn.templates||{};S.measures=sn.measures||{};S.nutriAll=sn.nutriAll||{};applyOB();offline=true;toast("Offline. Showing what's saved on this phone")}else toast("Couldn't load your clients. Check your connection")}
   const a=activeSession();if(a&&!S.live)S.live=a;render();flush()}
-function setClient(c,list,ms){S.measures={};(ms||[]).forEach(m=>{S.measures[m.id]={...m,cid:c.id}});c.programs=(c.programs||[]).map(p=>({...p,days:p.days.map(d=>fixDay(cl(d)))}));
+function setClient(c,list,ms,nu){S.nutri={};(nu||[]).forEach(n=>{S.nutri[n.day]=n});S.measures={};(ms||[]).forEach(m=>{S.measures[m.id]={...m,cid:c.id}});c.programs=(c.programs||[]).map(p=>({...p,days:p.days.map(d=>fixDay(cl(d)))}));
   const X={};(list||[]).forEach(x=>{X[x.id]={...x,cid:c.id}});S.clients={[c.id]:c};S.sessions=X;S.cid=c.id;applyOB();
   if(S.live&&S.live.status==='active')S.sessions[S.live.id]=S.live}
 async function clientLoad(tok){mode='client';obLoad();
   let r;try{r=await sb.rpc('client_load',{p_token:tok});if(r.error)throw r.error}
-  catch(e){const sn=ls.get(snapKey());if(sn&&sn.client){setClient(sn.client,Object.values(sn.sessions),Object.values(sn.measures||{}));offline=true;return true}mode='out';throw e}
+  catch(e){const sn=ls.get(snapKey());if(sn&&sn.client){setClient(sn.client,Object.values(sn.sessions),Object.values(sn.measures||{}),Object.values(sn.nutri||{}));offline=true;return true}mode='out';throw e}
   if(r.data.error){ls.del(TKEY);mode='out';return false}
-  setClient(r.data.client,r.data.sessions,r.data.measures);offline=false;ls.set(snapKey(),{client:S.clients[S.cid],sessions:S.sessions,measures:S.measures,at:Date.now()});return true}
+  setClient(r.data.client,r.data.sessions,r.data.measures,r.data.nutrition);offline=false;ls.set(snapKey(),{client:S.clients[S.cid],sessions:S.sessions,measures:S.measures,nutri:S.nutri,at:Date.now()});return true}
 async function refresh(){if(document.hidden||unsaved()||['workout','editor','import'].includes(S.view)||document.querySelector('.sheet'))return;
   try{if(mode==='db'){await loadTrainer();if(S.view==='home'||S.view==='client')render()}else if(mode==='client'){const t=ctoken();if(t&&await clientLoad(t)&&S.view==='chome')render()}}catch(e){console.warn(e)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();refresh()}});setInterval(refresh,45000);
@@ -527,6 +542,40 @@ function weekAll(){const w=wk0(),tk=dkey(Date.now());const cs=sorted();let any=f
   const ak=wkKey(w);const arows=[];cs.forEach(c=>planOf(c,ak).forEach(it=>{const f=findDay(c,it.pid,it.did);arows.push({c,it,f,st:itemState(c,ak,it)})}));if(arows.length)any=true;
   const ahtml=arows.length?`<div class="wd any"><div class="wdh"><b>Any day</b><span>this week</span></div><div class="wdi col">${arows.map(r=>`<button class="srow solo ${r.st}" data-a="openWeek" data-id="${esc(r.c.id)}"><b>${r.st==='done'?'✓ ':''}${esc(r.c.name)}</b><span>${esc(r.f?r.f.d.name:'Workout')} · on their own, any day${r.st==='missed'?' · missed':''}</span></button>`).join('')}</div></div>`:'';
   return`<div class="row" style="margin:12px 0 8px">${wkNav()}</div>${ahtml}${any?'':'<p class="note">Nothing planned this week. Open a client, go to their <b>Week</b> tab and tap + on a day.</p>'}${html}`}
+/* ---------- nutrition ---------- */
+const NT=[['cal','Calories','',2200],['p','Protein','g',150],['c','Carbs','g',220],['f','Fat','g',70]];
+const MEALS=['Breakfast','Lunch','Dinner','Snacks'];
+const tgt=c=>({cal:'',p:'',c:'',f:'',water:8,showCal:true,...(c.nutri||{})});
+function dayTot(d){const t={cal:0,p:0,c:0,f:0};(d&&d.items||[]).forEach(x=>{t.cal+=num(x.cal);t.p+=num(x.p);t.c+=num(x.c);t.f+=num(x.f)});t.water=num(d&&d.water);t.n=(d&&d.items||[]).length;return t}
+const r0=v=>Math.round(v);
+function nutriBars(T,t){return NT.filter(([k])=>k!=='cal'||T.showCal).map(([k,l,u])=>{const goal=num(T[k]),v=t[k],pct=goal?Math.min(100,v/goal*100):0,over=goal&&k==='cal'&&v>goal*1.1;
+  return`<div class="nbar"><div class="row" style="justify-content:space-between"><b>${l}</b><span>${r0(v).toLocaleString()}${u}${goal?` <small>/ ${r0(goal).toLocaleString()}${u}</small>`:''}</span></div><div class="bar"><i style="width:${goal?pct:0}%${over?';background:var(--hot)':''}"></i></div></div>`}).join('')}
+function nutriClient(c){const T=tgt(c),day=S.nday||today(),tk=today();const d=(S.nutri||{})[day]||{day,items:[],water:0};const t=dayTot(d);
+  const ms=new Date(day+'T12:00').getTime();const tn=c.trainer?esc(c.trainer.split(' ')[0]):'your trainer';
+  const wk=Array.from({length:7},(_,i)=>dkey(Date.now()-i*864e5)).map(k=>dayTot((S.nutri||{})[k]));const logged=wk.filter(x=>x.n||x.water).length;
+  const avg=k=>{const L=wk.filter(x=>x.n);return L.length?r0(L.reduce((a,x)=>a+x[k],0)/L.length):0};
+  const wcups=Math.max(num(T.water)||8,t.water);
+  return`<section class="card" style="margin:14px 0"><div class="row" style="justify-content:space-between"><button class="btn sm" data-a="nDay" data-k="-1" aria-label="Previous day">‹</button><b>${day===tk?'Today':esc(fDate(ms))}</b><button class="btn sm" data-a="nDay" data-k="1" aria-label="Next day" ${day>=tk?'disabled':''}>›</button></div>
+  <div style="margin-top:12px">${nutriBars(T,t)}</div>
+  ${!c.nutri?`<p class="note">${tn==='your trainer'?'Your trainer':tn} hasn't set targets yet, so these are just totals.</p>`:''}
+  <div class="water"><div class="row" style="justify-content:space-between"><b>Water</b><span>${t.water} <small>/ ${num(T.water)||8} cups</small></span></div>
+  <div class="cups">${Array.from({length:wcups},(_,i)=>`<button class="cup${i<t.water?' full':''}" data-a="nWater" data-k="${i+1}" aria-label="${i+1} cups"></button>`).join('')}</div></div></section>
+  <div class="row" style="margin:4px 0 8px"><button class="btn pri" data-a="nAdd">+ Add food</button></div>
+  ${MEALS.map(m=>{const its=(d.items||[]).filter(x=>(x.meal||'Snacks')===m);if(!its.length)return'';const mt=dayTot({items:its});
+    return`<section class="meal"><div class="row" style="justify-content:space-between"><h4>${m}</h4><span class="mute" style="font-size:13px">${T.showCal?r0(mt.cal)+' cal · ':''}${r0(mt.p)}g protein</span></div>
+    ${its.map(x=>`<div class="fitem"><span><b>${esc(x.name)}</b><small>${[T.showCal&&x.cal?r0(num(x.cal))+' cal':'',x.p?'P '+r0(num(x.p))+'g':'',x.c?'C '+r0(num(x.c))+'g':'',x.f?'F '+r0(num(x.f))+'g':''].filter(Boolean).join(' · ')}</small></span><button class="x" data-a="nDel" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">✕</button></div>`).join('')}</section>`}).join('')||`<p class="note">Nothing logged ${day===tk?'yet today':'this day'}.</p>`}
+  <p class="note" style="margin-top:14px">Last 7 days: logged ${logged} of 7${avg('p')?` · avg ${T.showCal?avg('cal').toLocaleString()+' cal · ':''}${avg('p')}g protein`:''}. ${tn==='your trainer'?'Your trainer':tn} can see what you log here.</p>`}
+function nutriTrainer(c){const T=tgt(c),N=(S.nutriAll||{})[c.id]||{};const first=esc((c.name||'').split(' ')[0]);
+  const days=Array.from({length:14},(_,i)=>dkey(Date.now()-i*864e5));
+  const wk=days.slice(0,7).map(k=>dayTot(N[k]));const L=wk.filter(x=>x.n);const avg=k=>L.length?r0(L.reduce((a,x)=>a+x[k],0)/L.length):0;
+  const cls=(k,v)=>{const g=num(T[k]);if(!g||!v)return'';if(k==='cal')return Math.abs(v-g)<=g*.1?'ok':v>g?'hi':'lo';return v>=g*.9?'ok':'lo'};
+  const cols=[...(T.showCal?[['cal','Cal']]:[]),['p','Prot'],['c','Carb'],['f','Fat'],['water','Water']];
+  return`<section class="card" style="margin:16px 0"><div class="row" style="justify-content:space-between"><h3 style="font-size:24px">Daily targets</h3><button class="btn sm" data-a="nTargets">Edit</button></div>
+  ${c.nutri?`<div class="bstats" style="margin-top:8px">${NT.filter(([k])=>k!=='cal'||T.showCal).map(([k,l,u])=>`<div><b>${T[k]||'–'}<small> ${u||'cal'}</small></b><span>${l}</span></div>`).join('')}<div><b>${T.water}<small> cups</small></b><span>Water</span></div></div>${T.showCal?'':'<p class="note">Calories are hidden for this client. They track protein, carbs, fat and water.</p>'}`:`<p class="note">No targets yet. Set them so ${first} sees progress bars instead of plain totals.</p>`}</section>
+  <div class="cstats"><div><b>${wk.filter(x=>x.n||x.water).length}/7</b><span>Days logged</span></div>${T.showCal?`<div><b>${avg('cal')?avg('cal').toLocaleString():'–'}</b><span>Avg calories</span></div>`:''}<div><b>${avg('p')||'–'}${avg('p')?'<small style="font-size:16px">g</small>':''}</b><span>Avg protein</span></div></div>
+  ${Object.keys(N).length?`<div class="scroll"><table class="ntab"><thead><tr><th>Day</th>${cols.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+  ${days.map(k=>{const t=dayTot(N[k]);const ms=new Date(k+'T12:00').getTime();return`<tr data-a="nView" data-k="${k}" ${t.n?'class="tap"':''}><td>${esc(fShort(ms))}<small>${DN[(new Date(ms).getDay()+6)%7]}</small></td>${cols.map(([kk])=>{const v=kk==='water'?t.water:t[kk];return`<td class="${t.n||kk==='water'?cls(kk,v):''}">${t.n||(kk==='water'&&v)?r0(v):'–'}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+  <p class="note">Green = on target. Tap a day to see the foods.</p>`:`<p class="note">Nothing logged yet. ${first} logs food in Repbook under <b>Nutrition</b>.</p>`}`}
 /* ---------- body weight & measurements ---------- */
 const BF=[['weight','Weight','lb'],['bf','Body fat','%'],['waist','Waist','in'],['hips','Hips','in'],['chest','Chest','in'],['arm','Arms','in'],['thigh','Thighs','in']];
 function bodyView(c,short){const ms=Object.values(S.measures||{}).filter(m=>m.cid===c.id).sort((a,b)=>a.date-b.date);const own=mode==='client';
@@ -583,14 +632,15 @@ function chome(){const c=cur();if(!c)return home();
   const mine=Object.values(S.sessions).filter(x=>x.status==='done'&&x.by==='client').sort((a,b)=>b.start-a.start);
   const days=(c.programs||[]).flatMap(p=>p.days.map(d=>({p,d})));
   return`<header class="top"><div class="wrap"><h1>Hi ${esc((c.name||'').split(' ')[0])}</h1><span class="sync mute" style="font-size:13px"></span><button class="btn sm" data-a="cMenu">Options</button></div></header>
-  <main class="wrap">${liveBanner()}${cWeek(c)}${cProgress(c)}${bodyView(c,true)}
+  <main class="wrap"><nav class="tabs ctabs">${[['train','Training'],['food','Nutrition'],['me','Progress']].map(([k,l])=>`<button class="${(S.ctab||'train')===k?'on':''}" data-a="cTab" data-k="${k}">${l}</button>`).join('')}</nav>${liveBanner()}
+  ${S.ctab==='food'?nutriClient(c)+'</main>':S.ctab==='me'?cProgress(c)+bodyView(c,true)+'</main>':`${cWeek(c)}
   <h3 style="font-size:26px;margin:20px 0 4px">All your workouts</h3><p class="note">From ${c.trainer?esc(c.trainer):'your trainer'}. Changes they make show up here.</p>
   ${days.map(({p,d})=>{const l=mine.find(x=>x.did===d.id);return`<article class="day"><div class="dh"><h4>${esc(d.name)}</h4><span>${d.exercises.length} exercises${l?' · last done '+esc(fShort(l.start)):''}</span></div>
   ${(d.warmup||[]).length?`<p class="note">Warm-up: ${esc(d.warmup.map(w=>w.name).join(', '))}</p>`:''}<ol>${d.exercises.map((e,k)=>`<li><button class="exlink" data-a="howDay" data-p="${esc(p.id)}" data-d="${esc(d.id)}" data-i="${k}">${esc(e.name)}</button><span>${esc(exSum(e))}</span></li>`).join('')}</ol>
   <p class="note" style="margin-top:-6px">Tap an exercise to see how to do it.</p><button class="btn pri" data-a="start" data-p="${esc(p.id)}" data-d="${esc(d.id)}">Start workout</button></article>`}).join('')||'<p class="note">No days in this program yet.</p>'}
 
   ${mine.length?'<h3 style="font-size:26px;margin:20px 0 10px">Your workouts</h3>'+mine.map(x=>histCard(x,true)).join(''):''}
-  <p class="note" style="margin-top:20px">Your workouts go straight to ${c.trainer?esc(c.trainer.split(' ')[0]):'your trainer'} when you finish.</p></main>`}
+  <p class="note" style="margin-top:20px">Your workouts go straight to ${c.trainer?esc(c.trainer.split(' ')[0]):'your trainer'} when you finish.</p></main>`}`}
 function authV(){const a=S.auth||(S.auth={tab:'client',signup:false,email:'',pw:'',name:'',first:'',last:'',trainer:'',amb:false});
   const tabs=`<div class="seg" style="margin:0 0 14px"><button type="button" class="${a.tab==='client'?'on':''}" data-a="authTab" data-k="client">I'm a client</button><button type="button" class="${a.tab==='trainer'?'on':''}" data-a="authTab" data-k="trainer">I'm a trainer</button></div>`;
   const body=a.tab==='client'?`<form data-s="clientLogin"><p class="note">Type your name the way your trainer has it.</p>
@@ -623,8 +673,8 @@ function tplView(){const ts=Object.values(S.templates||{}).sort((a,b)=>(a.name||
 function client(){
   const c=cur();if(!c){S.view='home';return home()}
   const ds=doneSessions(c.id),now=new Date(),mo=ds.filter(s=>{const d=new Date(s.start);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length;
-  const tabs=[['program','Program'],['week','Week'],['history','History'],['progress','Progress'],['body','Body']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
-  const body=S.tab==='history'?history(c):S.tab==='progress'?progress(c):S.tab==='week'?weekTab(c):S.tab==='body'?bodyView(c,false):program(c);
+  const tabs=[['program','Program'],['week','Week'],['history','History'],['progress','Progress'],['body','Body'],['food','Nutrition']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
+  const body=S.tab==='history'?history(c):S.tab==='progress'?progress(c):S.tab==='week'?weekTab(c):S.tab==='body'?bodyView(c,false):S.tab==='food'?nutriTrainer(c):program(c);
   return`<header class="top"><div class="wrap"><button class="ghost" data-a="home" aria-label="Back to clients">‹ Clients</button><span style="flex:1"></span><span class="sync mute" style="font-size:13px"></span><button class="btn sm" data-a="tSend">Client access</button>${S.dl?'<button class="btn sm" data-a="xlClient">Excel</button>':''}<button class="btn sm" data-a="editClient">Edit</button></div></header>
   <section class="hero"><div class="wrap"><h2>${esc(c.name)}</h2>${c.goal?`<p class="goal">${esc(c.goal)}</p>`:''}${c.notes?`<p class="note">${esc(c.notes)}</p>`:''}
   <div class="stats"><div><b>${ds.length}</b><span>Sessions</span></div><div><b>${mo}</b><span>This month</span></div><div><b>${ds[0]?esc(fShort(ds[0].start)):'–'}</b><span>Last trained</span></div></div>
@@ -948,6 +998,22 @@ const A={
   home:()=>go('home'),
   openClient:b=>{const um=unreadMsgs(b.dataset.id);go('client',{cid:b.dataset.id,tab:um?'history':'program',open:null});if(um)setTimeout(markRead,1500)},
   tab:b=>{S.tab=b.dataset.k;render();if(S.tab==='history'&&mode==='db')setTimeout(markRead,1500)},
+  cTab:b=>{S.ctab=b.dataset.k;render();scrollTo(0,0)},
+  nDay:b=>{const d=new Date((S.nday||today())+'T12:00');d.setDate(d.getDate()+ +b.dataset.k);const k=dkey(d.getTime());if(k>today())return;S.nday=k;render()},
+  nWater:b=>{const day=S.nday||today();const d=cl((S.nutri||{})[day]||{day,items:[],water:0});const k=+b.dataset.k;d.water=d.water===k?k-1:k;saveNutri(d);render()},
+  nAdd:()=>{const h=new Date().getHours();S.nf={name:'',meal:(S.nday&&S.nday!==today())?'Snacks':h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snacks',cal:'',p:'',c:'',f:''};nSheet()},
+  nMeal:b=>{S.nf.meal=b.dataset.k;nSheet()},
+  nRecent:b=>{const x=S._recent[+b.dataset.k];if(!x)return;S.nf={...S.nf,name:x.name,cal:x.cal||'',p:x.p||'',c:x.c||'',f:x.f||''};A.nSave()},
+  nSave:()=>{const f=S.nf;if(!f.name.trim()&&!num(f.cal)&&!num(f.p)){toast('Add a food name or a number');return}const day=S.nday||today();
+    const d=cl((S.nutri||{})[day]||{day,items:[],water:0});d.items=d.items||[];d.items.push({id:uid(),name:f.name.trim()||'Food',meal:f.meal,cal:f.cal,p:f.p,c:f.c,f:f.f,at:Date.now()});saveNutri(d);closeSheet();render();toast('Added')},
+  nDel:b=>{const day=S.nday||today();const d=cl((S.nutri||{})[day]);if(!d)return;d.items=d.items.filter(x=>x.id!==b.dataset.id);saveNutri(d);render()},
+  nTargets:()=>{const T=tgt(cur());S.nt={...T};sheet(`<form data-s="nTgtSave"><h3>Daily targets</h3><p class="note">${esc(cur().name.split(' ')[0])} sees these as progress bars. Leave blank to skip one.</p>
+    <div class="bgrid">${NT.map(([k,l,u])=>`<label>${l}${u?' ('+u+')':''}<input inputmode="numeric" data-f="nt" data-k="${k}" value="${esc(T[k])}" placeholder="e.g. ${NT.find(x=>x[0]===k)[3]}"></label>`).join('')}<label>Water (cups)<input inputmode="numeric" data-f="nt" data-k="water" value="${esc(T.water)}"></label></div>
+    <label class="chk2"><input type="checkbox" ${T.showCal?'checked':''} data-f="ntcal"> Track calories</label><p class="note">Turn off to have this client track protein, carbs, fat and water without seeing calories.</p>
+    <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Save</button></div></form>`,true)},
+  nTgtSave:()=>{const c=cl(cur());const T=S.nt;c.nutri={cal:T.cal?String(num(T.cal)||''):'',p:T.p?String(num(T.p)||''):'',c:T.c?String(num(T.c)||''):'',f:T.f?String(num(T.f)||''):'',water:num(T.water)||8,showCal:T.showCal!==false};saveClient(c);closeSheet();render();toast('Targets saved')},
+  nView:b=>{const c=cur(),d=((S.nutriAll||{})[c.id]||{})[b.dataset.k];if(!d||!(d.items||[]).length)return;const T=tgt(c);
+    sheet(`<h3>${esc(fDate(new Date(b.dataset.k+'T12:00').getTime()))}</h3>${nutriBars(T,dayTot(d))}${MEALS.map(m=>{const its=d.items.filter(x=>(x.meal||'Snacks')===m);return its.length?`<h4 style="margin:12px 0 4px;font-size:20px">${m}</h4>${its.map(x=>`<div class="fitem"><span><b>${esc(x.name)}</b><small>${[x.cal?r0(num(x.cal))+' cal':'',x.p?'P '+r0(num(x.p))+'g':'',x.c?'C '+r0(num(x.c))+'g':'',x.f?'F '+r0(num(x.f))+'g':''].filter(Boolean).join(' · ')}</small></span></div>`).join('')}`:''}).join('')}<p class="note">Water: ${num(d.water)} cups</p><div class="row end" style="margin-top:12px"><button class="btn pri" data-a="mClose">Close</button></div>`)},
   cDay:b=>{S.cday=b.dataset.k;render()},
   cWk:b=>{const k=+b.dataset.k;S.cwk=k===0?xWeek(Date.now()):xWeek((S.cwk||xWeek(Date.now()))+k*6048e5+2*864e5);S.cday=null;render()},
   htab:b=>{S.htab=b.dataset.k;render()},
@@ -1160,6 +1226,15 @@ function summary(s){const k=counts(s);let vol=0;s.exercises.forEach(e=>e.sets.fo
   ${mode==='client'?`<label for="cmsg">Anything to tell ${esc(tn)}?</label><textarea id="cmsg" style="min-height:80px" data-f="cmsg" placeholder="Optional. How it felt, anything that hurt, questions">${esc(s.msg||'')}</textarea>
     <div class="row end" style="margin-top:12px"><button class="btn" data-a="mClose">Skip</button><button class="btn pri" data-a="cMsgSend">Send</button></div>`
   :`<textarea id="msgbox" readonly style="min-height:70px;margin-top:6px">${esc(S.msg)}</textarea><div class="row end" style="margin-top:12px"><button class="btn" data-a="copyMsg">Copy recap for ${esc((c.name||'client').split(' ')[0])}</button><button class="btn pri" data-a="mClose">Done</button></div>`}</div>`,true)}
+function saveNutri(d){S.nutri=S.nutri||{};S.nutri[d.day]=d;if(mode==='client')enqueue('n'+d.day,{t:'cn',tok:ctoken(),data:cl(d)})}
+function nSheet(){const f=S.nf;const seen=new Set();const rec=[];Object.values(S.nutri||{}).sort((a,b)=>b.day.localeCompare(a.day)).forEach(d=>(d.items||[]).slice().reverse().forEach(x=>{const k=x.name.toLowerCase();if(!seen.has(k)&&rec.length<12){seen.add(k);rec.push(x)}}));S._recent=rec;
+  const T=tgt(cur());
+  sheet(`<form data-s="nSave"><h3>Add food</h3><div class="seg" style="margin:0 0 8px">${MEALS.map(m=>`<button type="button" class="${f.meal===m?'on':''}" data-a="nMeal" data-k="${m}">${m}</button>`).join('')}</div>
+  ${rec.length?`<p class="note" style="margin:6px 0 4px">Tap to add again</p><div class="recent">${rec.map((x,k)=>`<button type="button" data-a="nRecent" data-k="${k}">${esc(x.name)}<small>${[T.showCal&&x.cal?r0(num(x.cal))+' cal':'',x.p?r0(num(x.p))+'g P':''].filter(Boolean).join(' · ')}</small></button>`).join('')}</div>`:''}
+  <label for="nfn">Food</label><input id="nfn" data-f="nf" data-k="name" value="${esc(f.name)}" placeholder="e.g. Chicken and rice bowl" autocomplete="off">
+  <div class="bgrid">${NT.filter(([k])=>k!=='cal'||T.showCal).map(([k,l,u])=>`<label>${l}${u?' ('+u+')':''}<input inputmode="decimal" data-f="nf" data-k="${k}" value="${esc(f[k])}" placeholder="–"></label>`).join('')}</div>
+  <p class="note">Only the name is needed. Add numbers from the label or an app like MyFitnessPal if you have them.</p>
+  <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Add</button></div></form>`,true)}
 function applyPick(t){const P=S.pick,s=S.live;
   if(P.mode==='edit'){const n=Math.min(20,Math.max(1,parseInt(P.n)||3)),tm=t.type==='time';
     S.draft.day.exercises.push({id:uid(),name:t.name,type:t.type||'reps',notes:t.notes||'',ss:false,vid:t.vid||'',alts:cl(t.alts||[]),sets:t.sets&&t.sets.length?t.sets.map(x=>({r:x.r||'',w:x.w||'',t:x.t||''})):Array.from({length:n},()=>({r:tm?'':'10',w:'',t:tm?'30':''}))});
@@ -1190,6 +1265,9 @@ function onField(e){const el=e.target,f=el.dataset.f;if(!f)return;const v=el.val
     case'aw':case'ar':case'at':{const x=S.live.exercises[i].sets[j];x[f]=v;saveSession(S.live);updStats();break}
     case'wnotes':S.live.notes=v;saveSession(S.live);break;
     case'mtext':S.mText=v;break;
+    case'nf':S.nf[el.dataset.k]=v;break;
+    case'nt':S.nt[el.dataset.k]=v;break;
+    case'ntcal':S.nt.showCal=el.checked;break;
     case'cmsg':S.cmsg=v;break;
     case'bm':S.bm[el.dataset.k]=v;break;
     case'au':S.auth[el.dataset.k]=v;break;
