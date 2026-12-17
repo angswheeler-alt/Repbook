@@ -156,6 +156,13 @@ main{padding:16px 0 120px}
 .how .avoid b{color:var(--hot)}
 .howb{min-height:34px;font-size:13px}
 .exlink{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-underline-offset:3px;text-align:start;cursor:pointer}
+.calrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal{display:grid;justify-items:center;gap:2px;border:1px solid var(--line);background:var(--fld);border-radius:12px;padding:6px 0 8px;min-height:64px}
+.cal span{font-size:12px;color:var(--mute);font-weight:600}.cal b{font-family:"Barlow Condensed";font-size:22px;line-height:1}
+.cal em{display:flex;gap:3px;height:8px;font-style:normal}.cal em i{width:7px;height:7px;border-radius:50%;background:var(--acc)}.cal em i.t{background:var(--mute)}.cal em i.done{background:#16a34a}.cal em i.missed{background:var(--hot)}
+.cal.today{border-color:var(--acc)}.cal.today b{color:var(--acc)}
+.cal.sel{background:var(--acc);border-color:var(--acc)}.cal.sel span,.cal.sel b{color:var(--on)}.cal.sel em i{background:var(--on)}.cal.sel em i.t{opacity:.6}
+.wd.any{background:var(--soft);border-radius:14px;padding:10px;border:0;margin-top:6px}
 .side{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .side h4{font-size:20px;margin-bottom:6px}
 .side ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
@@ -496,13 +503,18 @@ const weekDays=w=>Array.from({length:7},(_,i)=>{const d=new Date(w);d.setDate(d.
 const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 function findDay(c,pid,did){for(const p of c.programs||[]){if(pid&&p.id!==pid)continue;const d=p.days.find(x=>x.id===did);if(d)return{p,d}}return null}
 const planOf=(c,k)=>(c.plan&&c.plan[k])||[];
-function itemState(c,k,it){const w=xWeek(new Date(k+'T12:00').getTime());const done=Object.values(S.sessions).some(s=>s.cid===c.id&&s.status==='done'&&it.did&&s.did===it.did&&xWeek(s.start)===w);
+const wkKey=w=>'wk-'+dkey(w);
+const keyMs=k=>new Date((k.startsWith('wk-')?k.slice(3):k)+'T12:00').getTime();
+function itemState(c,k,it){const w=xWeek(keyMs(k));if(k.startsWith('wk-')){const done=Object.values(S.sessions).some(s=>s.cid===c.id&&s.status==='done'&&it.did&&s.did===it.did&&xWeek(s.start)===w);return done?'done':w+7*864e5<=xWeek(Date.now())?'missed':''}const done=Object.values(S.sessions).some(s=>s.cid===c.id&&s.status==='done'&&it.did&&s.did===it.did&&xWeek(s.start)===w);
   return done?'done':k<dkey(Date.now())?'missed':''}
 const wkLabel=w=>`${fShort(w)} - ${fShort(w+6*864e5)}`;
 const wkNav=()=>`<div class="wkn"><button class="btn sm" data-a="wkNav" data-k="-1" aria-label="Previous week">‹</button><b>${xWeek(Date.now())===wk0()?'This week':esc(wkLabel(wk0()))}</b><button class="btn sm" data-a="wkNav" data-k="1" aria-label="Next week">›</button></div>`;
 function weekTab(c){const w=wk0(),tk=dkey(Date.now());
   return`<div class="row" style="margin:16px 0 8px">${wkNav()}<span style="flex:1"></span><button class="btn sm" data-a="wkCopy">Copy last week</button></div>
-  <p class="note">Tap + to plan a workout. <b>With you</b> is a session you run. <b>On their own</b> shows up for ${esc((c.name||'').split(' ')[0])} to do solo.</p>
+  <p class="note">Tap + to plan a workout. <b>With you</b> is a session you run. <b>On their own</b> shows up for ${esc((c.name||'').split(' ')[0])} to do solo. <b>Anytime this week</b> lets them pick the day.</p>
+  ${(()=>{const k=wkKey(w),items=planOf(c,k);return`<div class="wd any"><div class="wdh"><b>Any day</b><span>this week</span></div><div class="wdi">
+    ${items.map(it=>{const f=findDay(c,it.pid,it.did),st=itemState(c,k,it);return`<button class="pchip solo ${st}" data-a="planItem" data-k="${k}" data-id="${esc(it.id)}">${st==='done'?'✓ ':''}${esc(f?f.d.name:'Removed workout')}<small>On their own, any day${st==='missed'?' · missed':''}</small></button>`}).join('')}
+    <button class="addp" data-a="planAdd" data-k="${k}" aria-label="Add a workout for anytime this week">+</button></div></div>`})()}
   ${weekDays(w).map((ms,i)=>{const k=dkey(ms),items=planOf(c,k);
     return`<div class="wd${k===tk?' today':''}"><div class="wdh"><b>${DN[i]}</b><span>${esc(fShort(ms))}</span></div><div class="wdi">
     ${items.map(it=>{const f=findDay(c,it.pid,it.did),st=itemState(c,k,it);return`<button class="pchip ${it.mode} ${st}" data-a="planItem" data-k="${k}" data-id="${esc(it.id)}">${st==='done'?'✓ ':''}${esc(f?f.d.name:'Removed workout')}<small>${it.mode==='solo'?'On their own':'With you'}${st==='missed'?' · missed':''}</small></button>`}).join('')}
@@ -512,7 +524,9 @@ function weekAll(){const w=wk0(),tk=dkey(Date.now());const cs=sorted();let any=f
     rows.sort((a,b)=>(a.it.mode===b.it.mode?0:a.it.mode==='trainer'?-1:1));
     return`<div class="wd${k===tk?' today':''}"><div class="wdh"><b>${DN[i]}</b><span>${esc(fShort(ms))}</span></div><div class="wdi col">
     ${rows.map(r=>`<button class="srow ${r.it.mode} ${r.st}" data-a="openWeek" data-id="${esc(r.c.id)}"><b>${r.st==='done'?'✓ ':''}${esc(r.c.name)}</b><span>${esc(r.f?r.f.d.name:'Workout')} · ${r.it.mode==='solo'?'on their own':'with you'}${r.st==='missed'?' · missed':''}</span></button>`).join('')||'<span class="mute" style="font-size:14px;padding:6px 0">Nothing planned</span>'}</div></div>`}).join('');
-  return`<div class="row" style="margin:12px 0 8px">${wkNav()}</div>${any?'':'<p class="note">Nothing planned this week. Open a client, go to their <b>Week</b> tab and tap + on a day.</p>'}${html}`}
+  const ak=wkKey(w);const arows=[];cs.forEach(c=>planOf(c,ak).forEach(it=>{const f=findDay(c,it.pid,it.did);arows.push({c,it,f,st:itemState(c,ak,it)})}));if(arows.length)any=true;
+  const ahtml=arows.length?`<div class="wd any"><div class="wdh"><b>Any day</b><span>this week</span></div><div class="wdi col">${arows.map(r=>`<button class="srow solo ${r.st}" data-a="openWeek" data-id="${esc(r.c.id)}"><b>${r.st==='done'?'✓ ':''}${esc(r.c.name)}</b><span>${esc(r.f?r.f.d.name:'Workout')} · on their own, any day${r.st==='missed'?' · missed':''}</span></button>`).join('')}</div></div>`:'';
+  return`<div class="row" style="margin:12px 0 8px">${wkNav()}</div>${ahtml}${any?'':'<p class="note">Nothing planned this week. Open a client, go to their <b>Week</b> tab and tap + on a day.</p>'}${html}`}
 /* ---------- body weight & measurements ---------- */
 const BF=[['weight','Weight','lb'],['bf','Body fat','%'],['waist','Waist','in'],['hips','Hips','in'],['chest','Chest','in'],['arm','Arms','in'],['thigh','Thighs','in']];
 function bodyView(c,short){const ms=Object.values(S.measures||{}).filter(m=>m.cid===c.id).sort((a,b)=>a.date-b.date);const own=mode==='client';
@@ -548,11 +562,23 @@ function cProgress(c){const ss=Object.values(S.sessions).filter(s=>s.status==='d
     return`<article class="lift"><div class="lh"><b>${esc(g.name)}</b>${fresh?'<span class="newb">New best!</span>':''}</div>
     <div class="lv"><div class="big">${big}</div><div class="spark" aria-hidden="true">${vals.length<2?'':vals.map(v=>`<i style="height:${Math.max(8,v/mx*100)}%"></i>`).join('')}</div></div>
     <p class="note" style="margin:2px 0 0">${g.bestSet&&g.best?`Best set ${esc(setText(g.bestSet,'reps'))}`:'Longest hold'}${g.e1?` · est. max ${Math.round(g.e1)} lb`:''}</p></article>`}).join('')}</div></section>`}
-function cWeek(c){const w=xWeek(Date.now()),tk=dkey(Date.now());const rows=weekDays(w).map((ms,i)=>({ms,i,k:dkey(ms),items:planOf(c,dkey(ms))})).filter(r=>r.items.length);
+function cWeek(c){const now=Date.now(),tk=dkey(now);const w=S.cwk||(S.cwk=xWeek(now));const sel=S.cday&&xWeek(keyMs(S.cday))===w?S.cday:(xWeek(now)===w?tk:dkey(w));
   const tn=c.trainer?esc(c.trainer.split(' ')[0]):'your trainer';
-  return`<section class="card" style="margin:14px 0"><h3 style="font-size:26px;margin-bottom:6px">This week</h3>${rows.length?rows.map(r=>`<div class="cwd${r.k===tk?' today':''}"><b>${DN[r.i]}<small>${esc(fShort(r.ms))}</small></b><div class="wdi col">
-    ${r.items.map(it=>{if(it.mode!=='solo')return`<div class="crow trainer"><span>Session with ${tn}</span></div>`;const f=findDay(c,it.pid,it.did);if(!f)return'';const st=itemState(c,r.k,it);
-      return`<div class="crow ${st}"><span>${st==='done'?'✓ ':''}${esc(f.d.name)}<small>On your own${st==='missed'?' · missed':''}</small></span>${st==='done'?'':`<button class="btn sm pri" data-a="start" data-p="${esc(f.p.id)}" data-d="${esc(f.d.id)}">Start</button>`}</div>`}).join('')}</div></div>`).join(''):`<p class="note">${tn==='your trainer'?'Your trainer':tn} hasn't planned this week yet. You can still do any workout below.</p>`}</section>`}
+  const row=(k,it,anyday)=>{if(it.mode!=='solo')return`<div class="crow trainer"><span>Session with ${tn}<small>${tn==='your trainer'?'Your trainer':tn} will run this one with you</small></span></div>`;
+    const f=findDay(c,it.pid,it.did);if(!f)return'';const st=itemState(c,k,it);
+    return`<div class="crow ${st}"><span>${st==='done'?'✓ ':''}${esc(f.d.name)}<small>${anyday?'Any day this week':'On your own'}${st==='missed'?' · missed':''} · ${f.d.exercises.length} exercises</small></span>${st==='done'?'<span class="tag">Done</span>':`<button class="btn sm pri" data-a="start" data-p="${esc(f.p.id)}" data-d="${esc(f.d.id)}">Start</button>`}</div>`};
+  const cells=weekDays(w).map((ms,i)=>{const k=dkey(ms),items=planOf(c,k);const sts=items.map(it=>it.mode==='solo'?itemState(c,k,it):'t');
+    const dots=items.map((it,j)=>`<i class="${it.mode==='solo'?'s':'t'} ${sts[j]}"></i>`).join('');
+    return`<button class="cal${k===sel?' sel':''}${k===tk?' today':''}" data-a="cDay" data-k="${k}" aria-label="${DN[i]} ${esc(fShort(ms))}, ${items.length} planned"><span>${DN[i][0]}</span><b>${new Date(ms).getDate()}</b><em>${dots}</em></button>`}).join('');
+  const items=planOf(c,sel),ak=wkKey(w),anyItems=planOf(c,ak);
+  const selMs=keyMs(sel);
+  return`<section class="card calcard" style="margin:14px 0"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="font-size:26px">${xWeek(now)===w?'This week':esc(wkLabel(w))}</h3>
+  <div class="row" style="gap:4px"><button class="btn sm" data-a="cWk" data-k="-1" aria-label="Previous week">‹</button>${xWeek(now)===w?'':'<button class="btn sm" data-a="cWk" data-k="0">Today</button>'}<button class="btn sm" data-a="cWk" data-k="1" aria-label="Next week">›</button></div></div>
+  <div class="calrow">${cells}</div>
+  <div class="calday"><p class="note" style="margin:10px 0 4px;font-weight:600">${esc(fDate(selMs))}${sel===tk?' · today':''}</p>
+  ${items.length?items.map(it=>row(sel,it,false)).join(''):'<p class="note" style="margin:0">Nothing planned this day.</p>'}</div>
+  ${anyItems.length?`<div class="calany"><p class="note" style="margin:12px 0 4px;font-weight:600">Anytime this week</p>${anyItems.map(it=>row(ak,it,true)).join('')}</div>`:''}
+  ${!Object.keys(c.plan||{}).some(k=>xWeek(keyMs(k))===w&&(c.plan[k]||[]).length)?`<p class="note" style="margin-top:8px">${tn==='your trainer'?'Your trainer':tn} hasn't planned this week. You can still do any workout below.</p>`:''}</section>`}
 function chome(){const c=cur();if(!c)return home();
   const mine=Object.values(S.sessions).filter(x=>x.status==='done'&&x.by==='client').sort((a,b)=>b.start-a.start);
   const days=(c.programs||[]).flatMap(p=>p.days.map(d=>({p,d})));
@@ -922,10 +948,13 @@ const A={
   home:()=>go('home'),
   openClient:b=>{const um=unreadMsgs(b.dataset.id);go('client',{cid:b.dataset.id,tab:um?'history':'program',open:null});if(um)setTimeout(markRead,1500)},
   tab:b=>{S.tab=b.dataset.k;render();if(S.tab==='history'&&mode==='db')setTimeout(markRead,1500)},
+  cDay:b=>{S.cday=b.dataset.k;render()},
+  cWk:b=>{const k=+b.dataset.k;S.cwk=k===0?xWeek(Date.now()):xWeek((S.cwk||xWeek(Date.now()))+k*6048e5+2*864e5);S.cday=null;render()},
   htab:b=>{S.htab=b.dataset.k;render()},
   openWeek:b=>go('client',{cid:b.dataset.id,tab:'week',open:null}),
   wkNav:b=>{S.wk=wk0()+ +b.dataset.k*6048e5;S.wk=xWeek(S.wk+864e5*2);render()},
-  wkCopy:()=>{const c=cl(cur());c.plan=c.plan||{};let n=0;weekDays(wk0()).forEach(ms=>{const k=dkey(ms),pk=dkey(ms-6048e5+3600e3*12);const prev=c.plan[pk]||[];
+  wkCopy:()=>{const c=cl(cur());c.plan=c.plan||{};let n=0;const pairs=weekDays(wk0()).map(ms=>[dkey(ms),dkey(ms-6048e5+3600e3*12)]);pairs.push([wkKey(wk0()),wkKey(xWeek(wk0()-3*864e5))]);
+    pairs.forEach(([k,pk])=>{const prev=c.plan[pk]||[];
       if(prev.length&&!(c.plan[k]||[]).length){c.plan[k]=prev.map(it=>({...it,id:uid()}));n+=prev.length}});
     if(!n){toast('Nothing to copy, or those days already have workouts');return}saveClient(c);render();toast(`Copied ${n} workout${n>1?'s':''}`)},
   planAdd:b=>{S.pk=b.dataset.k;S.pmode=S.pmode||'trainer';planSheet()},
@@ -933,15 +962,17 @@ const A={
   planPick:b=>{const c=cl(cur());c.plan=c.plan||{};(c.plan[S.pk]=c.plan[S.pk]||[]).push({id:uid(),pid:b.dataset.p,did:b.dataset.d,mode:S.pmode});saveClient(c);closeSheet();render()},
   planItem:b=>{const c=cur(),k=b.dataset.k,it=planOf(c,k).find(x=>x.id===b.dataset.id);if(!it)return;const f=findDay(c,it.pid,it.did);S.pk=k;S.pid=it.id;
     const canSolo=f&&!f.d.trainerOnly;
-    sheet(`<h3>${esc(f?f.d.name:'Workout')}</h3><p class="note">${esc(fDate(new Date(k+'T12:00').getTime()))} · ${it.mode==='solo'?'On their own':'With you'}</p><div class="pick">
-      ${it.mode==='solo'?'<button type="button" data-a="planMode" data-k="trainer">Make it a session with you</button>':canSolo?'<button type="button" data-a="planMode" data-k="solo">Let them do it on their own</button>':'<button type="button" disabled>Trainer-only workout<small>Turn on "Client can see" on this day to assign it solo</small></button>'}
+    const any=k.startsWith('wk-');
+    sheet(`<h3>${esc(f?f.d.name:'Workout')}</h3><p class="note">${any?'Anytime, '+esc(wkLabel(xWeek(keyMs(k)))):esc(fDate(keyMs(k)))} · ${it.mode==='solo'?'On their own':'With you'}</p><div class="pick">
+      ${any?'':it.mode==='solo'?'<button type="button" data-a="planMode" data-k="trainer">Make it a session with you</button>':canSolo?'<button type="button" data-a="planMode" data-k="solo">Let them do it on their own</button>':'<button type="button" disabled>Trainer-only workout<small>Turn on "Client can see" on this day to assign it solo</small></button>'}
       ${f&&it.mode==='trainer'?`<button type="button" data-a="planStart">Start this workout now</button>`:''}
-      <button type="button" data-a="planMove">Move to another day</button><button type="button" data-a="planDel">Remove from ${esc(DN[(new Date(k+'T12:00').getDay()+6)%7])}</button></div>
+      <button type="button" data-a="planMove">${any?'Set a specific day':'Move to another day'}</button><button type="button" data-a="planDel">Remove ${any?'from this week':'from '+esc(DN[(new Date(keyMs(k)).getDay()+6)%7])}</button></div>
       <div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Close</button></div>`)},
   planMode:b=>{const c=cl(cur()),it=planOf(c,S.pk).find(x=>x.id===S.pid);if(!it)return;it.mode=b.dataset.k;saveClient(c);closeSheet();render()},
   planDel:()=>{const c=cl(cur());c.plan[S.pk]=planOf(c,S.pk).filter(x=>x.id!==S.pid);if(!c.plan[S.pk].length)delete c.plan[S.pk];saveClient(c);closeSheet();render()},
   planStart:()=>{const c=cur(),it=planOf(c,S.pk).find(x=>x.id===S.pid),f=it&&findDay(c,it.pid,it.did);closeSheet();if(f)startSession(c,f.p,f.d)},
-  planMove:()=>{sheet(`<h3>Move to</h3><div class="pick">${weekDays(xWeek(new Date(S.pk+'T12:00').getTime())).map((ms,i)=>`<button type="button" data-a="planMoveTo" data-k="${dkey(ms)}">${DN[i]} · ${esc(fShort(ms))}</button>`).join('')}</div><div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Cancel</button></div>`)},
+  planMove:()=>{const w=xWeek(keyMs(S.pk)),c=cur(),it=planOf(c,S.pk).find(x=>x.id===S.pid);const f=it&&findDay(c,it.pid,it.did);
+    sheet(`<h3>Move to</h3><div class="pick">${!S.pk.startsWith('wk-')&&it&&it.mode==='solo'&&f&&!f.d.trainerOnly?`<button type="button" data-a="planMoveTo" data-k="${wkKey(w)}">Anytime this week<small>They pick the day</small></button>`:''}${weekDays(w).map((ms,i)=>`<button type="button" data-a="planMoveTo" data-k="${dkey(ms)}">${DN[i]} · ${esc(fShort(ms))}</button>`).join('')}</div><div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Cancel</button></div>`)},
   planMoveTo:b=>{const c=cl(cur());const arr=planOf(c,S.pk);const it=arr.find(x=>x.id===S.pid);if(!it)return;c.plan[S.pk]=arr.filter(x=>x!==it);if(!c.plan[S.pk].length)delete c.plan[S.pk];(c.plan[b.dataset.k]=c.plan[b.dataset.k]||[]).push(it);saveClient(c);closeSheet();render()},
   dayVis:b=>{const c=cl(cur()),f=findDay(c,b.dataset.p,b.dataset.d);if(!f)return;f.d.trainerOnly=!f.d.trainerOnly;
     if(f.d.trainerOnly)Object.values(c.plan||{}).forEach(a=>a.forEach(it=>{if(it.did===f.d.id&&it.mode==='solo')it.mode='trainer'}));
@@ -1109,10 +1140,10 @@ const A={
 };
 function confirmAlt(e){toast('Sets already logged. Use Swap to replace it.');return false}
 function sig(list){return JSON.stringify(list.map(e=>[(e.name||'').trim().toLowerCase(),e.type,e.sets.length,!!e.ss]))}
-function planSheet(){const c=cur(),solo=S.pmode==='solo';const ms=new Date(S.pk+'T12:00').getTime();
+function planSheet(){const c=cur(),any=S.pk.startsWith('wk-');if(any)S.pmode='solo';const solo=S.pmode==='solo';const ms=keyMs(S.pk);
   const opts=(c.programs||[]).flatMap(p=>p.days.map(d=>({p,d}))).filter(x=>!solo||!x.d.trainerOnly);
-  sheet(`<h3>${esc(fDate(ms))}</h3><div class="seg" style="margin:0 0 6px"><button type="button" class="${solo?'':'on'}" data-a="pmode" data-k="trainer">With you</button><button type="button" class="${solo?'on':''}" data-a="pmode" data-k="solo">On their own</button></div>
-  <p class="note">${solo?'They\'ll see it in their week and can start it themselves. Trainer-only days are hidden here.':'A session you run together. They see "Session with you" on that day.'}</p>
+  sheet(`<h3>${any?'Anytime this week':esc(fDate(ms))}</h3>${any?`<p class="note">${esc(wkLabel(xWeek(ms)))}. ${esc((c.name||'').split(' ')[0])} does it on their own, on whatever day works. It shows as missed if the week ends without it.</p>`:`<div class="seg" style="margin:0 0 6px"><button type="button" class="${solo?'':'on'}" data-a="pmode" data-k="trainer">With you</button><button type="button" class="${solo?'on':''}" data-a="pmode" data-k="solo">On their own</button></div>
+  <p class="note">${solo?'They\'ll see it in their week and can start it themselves. Trainer-only days are hidden here.':'A session you run together. They see "Session with you" on that day.'}</p>`}
   ${opts.length?`<div class="pick">${opts.map(x=>`<button type="button" data-a="planPick" data-p="${esc(x.p.id)}" data-d="${esc(x.d.id)}">${esc(x.d.name)}<small>${esc(x.p.name)} · ${x.d.exercises.length} exercises${x.d.trainerOnly?' · trainer only':''}</small></button>`).join('')}</div>`:'<p class="note">No workouts to pick. Add a program day first, or turn on "Client can see" for one.</p>'}
   <div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Cancel</button></div>`)}
 function bests(s){const out=[];const prev=Object.values(S.sessions).filter(x=>x.cid===s.cid&&x.status==='done'&&x.id!==s.id&&x.start<s.start);
