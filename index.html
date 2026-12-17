@@ -130,6 +130,11 @@ main{padding:16px 0 120px}
 .big{font-family:"Barlow Condensed";font-size:40px;line-height:1;font-weight:700}.big small{font-size:16px;color:var(--mute);font-family:Inter;font-weight:500}
 .spark{flex:1;display:flex;align-items:flex-end;gap:4px;height:40px}.spark i{flex:1;background:var(--acc);opacity:.75;border-radius:3px 3px 0 0;min-width:6px}
 .spark i:last-child{opacity:1}
+.cats{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 4px;padding:0 16px 4px;scrollbar-width:none}
+.cat{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;padding:0 14px;font-weight:600;font-size:14px;color:var(--mute)}
+.cat.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.newex{display:grid;width:100%;text-align:start;border:1.5px dashed var(--acc);background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600;color:var(--acc)}
+.newex small{font-weight:400;color:var(--mute)}
 .side{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .side h4{font-size:20px;margin-bottom:6px}
 .side ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
@@ -634,7 +639,7 @@ function render(){setTimeout(setSync,0);const f={home,client,editor,import:impor
 function go(v,extra){Object.assign(S,extra||{});S.view=v;render();scrollTo(0,0)}
 
 /* ---------- sheets ---------- */
-function sheet(html){modal.innerHTML=`<div class="scrim" data-a="mClose"></div><div class="sheet" role="dialog" aria-modal="true">${html}</div>`;modal.hidden=false;const f=modal.querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),40)}
+function sheet(html,noFocus){modal.innerHTML=`<div class="scrim" data-a="mClose"></div><div class="sheet" role="dialog" aria-modal="true">${html}</div>`;modal.hidden=false;const f=!noFocus&&modal.querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),40)}
 function closeSheet(){modal.hidden=true;modal.innerHTML='';if(S.mRes){const r=S.mRes;S.mRes=null;r(null)}}
 function ask(msg,ok,danger){return new Promise(res=>{closeSheet();S.mRes=res;S.mKind='ok';sheet(`<h3>${esc(msg)}</h3><div class="row end"><button class="btn" data-a="mClose">Cancel</button><button class="btn ${danger?'dan':'pri'}" data-a="mOk">${esc(ok||'OK')}</button></div>`)})}
 function askText(title,val,ok){return new Promise(res=>{closeSheet();S.mRes=res;S.mKind='text';S.mText=val||'';sheet(`<form data-s="mOk"><h3>${esc(title)}</h3><input data-f="mtext" value="${esc(val||'')}" aria-label="${esc(title)}"><div class="row end" style="margin-top:14px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">${esc(ok||'Save')}</button></div></form>`)})}
@@ -643,13 +648,43 @@ function clientSheet(){const f=S.form;sheet(`<form data-s="saveForm"><h3>${f.id?
   <label for="cfg">Goal</label><input id="cfg" data-f="cf" data-k="goal" value="${esc(f.goal)}" placeholder="e.g. Fat loss, first pull-up">
   <label for="cfo">Notes</label><textarea id="cfo" style="min-height:90px" data-f="cf" data-k="notes" placeholder="Injuries, schedule, preferences">${esc(f.notes)}</textarea>
   <div class="row end" style="margin-top:16px">${f.id?'<button type="button" class="link danger" data-a="delClient" style="margin-inline-end:auto">Delete client</button>':''}<button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Save</button></div></form>`)}
-function pickSheet(){const P=S.pick,s=S.live,c=S.clients[s.cid];const tm=P.type==='time';const list=allTemplates(c||{}).filter(x=>!P.q||x.e.name.toLowerCase().includes(P.q.toLowerCase()));S._pl=list;
+/* ---------- exercise library (~ = timed) ---------- */
+const LIBTXT={
+ 'Chest':'Barbell Bench Press|Incline Barbell Bench Press|Decline Bench Press|DB Bench Press|Incline DB Press|Machine Chest Press|Smith Machine Bench Press|Cable Fly|Low-to-High Cable Fly|DB Fly|Pec Deck|Push-Up|Incline Push-Up|Chest Dip',
+ 'Back':'Deadlift|Pull-Up|Chin-Up|Assisted Pull-Up|Lat Pulldown|Neutral Grip Pulldown|Single Arm Lat Pulldown|Barbell Row|DB Row|Chest-Supported Row|Seated Cable Row|Single Arm Cable Row|T-Bar Row|Inverted Row|Straight Arm Pulldown|Back Extension',
+ 'Shoulders':'Overhead Press|DB Shoulder Press|Arnold Press|Machine Shoulder Press|Landmine Press|Lateral Raise|Cable Lateral Raise|Front Raise|Rear Delt Fly|Reverse Pec Deck|Face Pull|Upright Row|DB Shrug',
+ 'Biceps':'Barbell Curl|DB Curl|Hammer Curl|Incline DB Curl|Preacher Curl|Cable Curl|Cable Hammer Curl|EZ Bar Curl|Concentration Curl',
+ 'Triceps':'Triceps Pushdown|Rope Pushdown|Overhead Triceps Extension|Skull Crusher|Close Grip Bench Press|Triceps Dip|Bench Dip|DB Kickback',
+ 'Quads':'Back Squat|Front Squat|Goblet Squat|Hack Squat|Leg Press|Smith Machine Squat|Bulgarian Split Squat|Walking Lunge|Reverse Lunge|Step-Up|Leg Extension|Wall Sit~',
+ 'Glutes & hamstrings':'Romanian Deadlift|Single Leg RDL|Hip Thrust|Glute Bridge|Good Morning|Lying Leg Curl|Seated Leg Curl|Nordic Curl|Cable Kickback|Hip Abduction|Hip Adduction|KB Swing|Cable Pull-Through',
+ 'Calves':'Standing Calf Raise|Seated Calf Raise|Single Leg Calf Raise',
+ 'Core':'Plank~|Side Plank~|Dead Bug|Bird Dog|Hanging Knee Raise|Hanging Leg Raise|Cable Crunch|Ab Wheel Rollout|Pallof Press|Russian Twist|Bicycle Crunch|Hollow Hold~',
+ 'Grip & carries':'Dead Hang~|Farmer Carry~|Suitcase Carry~|Plate Pinch~',
+ 'Conditioning':'Battle Ropes~|Ball Slams|Burpees|Box Jump|Sled Push|KB Thruster|Mountain Climbers~|Rowing Machine~|Bike~|Jump Rope~'};
+const LIB=Object.entries(LIBTXT).flatMap(([cat,t])=>t.split('|').map(x=>({name:x.replace('~',''),type:x.endsWith('~')?'time':'reps',cat})));
+const LCATS=Object.keys(LIBTXT);
+function pickItems(){const P=S.pick,c=S.clients[S.live.cid]||{},q=(P.q||'').trim().toLowerCase();
+  const prog=allTemplates(c).map(x=>({name:x.e.name,type:x.e.type,cat:'This program',sub:x.day+' · '+exSum(x.e),tpl:x.e}));
+  const seen=new Set(prog.map(x=>xKey(x.name)));
+  const lib=LIB.filter(x=>!seen.has(xKey(x.name)));
+  let list=P.cat==='prog'?prog:P.cat==='all'?[...prog,...lib]:lib.filter(x=>x.cat===P.cat);
+  if(q){const words=q.split(/\s+/);list=(P.cat==='prog'?prog:[...prog,...lib]).filter(x=>words.every(w=>(x.name+' '+x.cat).toLowerCase().includes(w)))}
+  return list}
+function pickList(){const P=S.pick,q=(P.q||'').trim();const list=pickItems();S._pl=list;
+  const exact=list.some(x=>x.name.toLowerCase()===q.toLowerCase());
+  let html=q&&!exact?`<button type="button" class="newex" data-a="pickGo">+ Use “${esc(q)}”<small>Not in the list? Add it as a new exercise</small></button>`:'';
+  let last='';html+=list.length?`<div class="pick">${list.map((x,k)=>{const h=x.cat!==last&&(P.cat==='all'||q)?`<p class="note" style="margin:12px 0 2px;font-weight:600">${esc(x.cat)}</p>`:'';last=x.cat;
+    return h+`<button type="button" data-a="pickLib" data-k="${k}">${esc(x.name)}<small>${esc(x.sub||x.cat)}${x.type==='time'?' · timed':''}</small></button>`}).join('')}</div>`:`<p class="note">No matches.${q?'':' Pick another category.'}</p>`;
+  return html}
+function pickSheet(){const P=S.pick;P.cat=P.cat||'all';const tm=P.type==='time';
+  const chips=[['all','All'],['prog','This program'],...LCATS.map(x=>[x,x])].map(([k,l])=>`<button type="button" class="cat${P.cat===k?' on':''}" data-a="pkCat" data-k="${esc(k)}">${esc(l)}</button>`).join('');
   sheet(`<form data-s="pickGo"><h3>${P.mode==='swap'?'Swap exercise':'Add exercise'}</h3>
-  <input data-f="pk" value="${esc(P.q)}" placeholder="Type a new exercise or search" aria-label="Exercise name">
-  ${P.mode==='add'?`<div class="row" style="margin-top:10px"><div class="seg" style="margin:0"><button type="button" class="${tm?'':'on'}" data-a="pkType" data-k="reps">Reps</button><button type="button" class="${tm?'on':''}" data-a="pkType" data-k="time">Timed</button></div><label style="margin:0" for="pkn">Sets</label><input id="pkn" style="width:72px" inputmode="numeric" data-f="pkn" value="${esc(P.n)}"></div>`:''}
-  <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">${P.mode==='swap'?'Swap':'Add'}</button></div>
-  <div id="plist">${pickList(list)}</div></form>`)}
-const pickList=list=>list.length?`<p class="note" style="margin-top:16px">From ${'this client'}'s program</p><div class="pick">${list.map((x,k)=>`<button type="button" data-a="pickEx" data-k="${k}">${esc(x.e.name)}<small>${esc(x.day)} · ${esc(exSum(x.e))}</small></button>`).join('')}</div>`:'';
+  <input type="search" data-f="pk" value="${esc(P.q)}" placeholder="Search, or type a new exercise" aria-label="Search exercises" autocomplete="off">
+  <div class="cats">${chips}</div>
+  ${P.mode==='add'?`<div class="row" style="margin-top:6px"><label style="margin:0" for="pkn">Sets</label><input id="pkn" style="width:72px" inputmode="numeric" data-f="pkn" value="${esc(P.n)}"><span class="note" style="margin:0">New exercises are</span><div class="seg" style="margin:0"><button type="button" class="${tm?'':'on'}" data-a="pkType" data-k="reps">Reps</button><button type="button" class="${tm?'on':''}" data-a="pkType" data-k="time">Timed</button></div></div>`:''}
+  <div id="plist">${pickList()}</div>
+  <div class="row end" style="margin-top:14px"><button type="button" class="btn" data-a="mClose">Cancel</button></div></form>`,true);
+}
 
 /*XL*/
 const XC={navy:'1F2A44',lab:'2E3B5B',val:'EEF1F7',gold:'C9A55A',teal:'3E6E6A',week:'3D4F7A',line:'D5DAE5',stripe:'F3F5FA',white:'FFFFFF'};
@@ -894,12 +929,18 @@ const A={
     const tpl={name:a.name,type:a.type||e.type,notes:e.notes,sets:a.sets&&a.sets.length?a.sets:e.sets.map(x=>({r:x.r,w:'',t:x.t}))};
     const n=toLive(tpl);n.alts=[back,...e.alts.filter((_,q)=>q!==k)];s.exercises[i]=n;S.cd=null;saveSession(s);render();toast('Swapped to '+a.name)},
   wAdd:()=>{S.pick={mode:'add',q:'',type:'reps',n:'3'};pickSheet()},
-  wSwap:b=>{S.pick={mode:'swap',i:+b.dataset.i,q:'',type:'reps',n:'3'};pickSheet()},
+  wSwap:b=>{const e=S.live.exercises[+b.dataset.i];const nm=xKey(e&&e.name);
+    const hit=LIB.find(x=>xKey(x.name)===nm)||LIB.map(x=>({x,sc:xKey(x.name).split(/\s+/).filter(w=>w.length>2&&nm.includes(w)).length})).filter(o=>o.sc>1).sort((a,b)=>b.sc-a.sc).map(o=>o.x)[0];
+    S.pick={mode:'swap',i:+b.dataset.i,q:'',type:'reps',n:'3',cat:hit?hit.cat:'all'};pickSheet()},
   pkType:b=>{S.pick.type=b.dataset.k;pickSheet()},
-  pickEx:b=>{const t=S._pl[+b.dataset.k];if(t)applyPick(t.e)},
+  pkCat:b=>{S.pick.cat=b.dataset.k;S.pick.q='';const pl=document.getElementById('plist');if(pl){pl.innerHTML=pickList();modal.querySelectorAll('.cat').forEach(x=>x.classList.toggle('on',x.dataset.k===S.pick.cat));const i=modal.querySelector('input[data-f=pk]');if(i)i.value='';modal.querySelector('.sheet').scrollTop=0}},
+  pickLib:b=>{const x=S._pl[+b.dataset.k];if(!x)return;if(x.tpl){applyPick(x.tpl);return}
+    const tm=x.type==='time';const n=S.pick.mode==='add'?Math.min(20,Math.max(1,parseInt(S.pick.n)||3)):0;
+    applyPick({name:x.name,type:x.type,notes:'',sets:Array.from({length:n},()=>({r:tm?'':'10',w:'',t:tm?'30':''}))})},
   pickGo:()=>{const q=(S.pick.q||'').trim();if(!q){toast('Type a name or pick one below');return}
     const ex=allTemplates(S.clients[S.live.cid]||{}).find(x=>x.e.name.toLowerCase()===q.toLowerCase());
-    if(ex)applyPick(ex.e);else{const n=Math.min(20,Math.max(1,parseInt(S.pick.n)||3)),tm=S.pick.type==='time';applyPick({name:q,type:S.pick.type,notes:'',sets:Array.from({length:n},()=>({r:tm?'':'10',w:'',t:tm?'30':''}))})}},
+    const lib=LIB.find(x=>x.name.toLowerCase()===q.toLowerCase());
+    if(ex)applyPick(ex.e);else{const swap=S.pick.mode==='swap';const tp=lib?lib.type:swap?S.live.exercises[S.pick.i].type:S.pick.type;const n=swap?0:Math.min(20,Math.max(1,parseInt(S.pick.n)||3)),tm=tp==='time';applyPick({name:lib?lib.name:q,type:tp,notes:'',sets:Array.from({length:n},()=>({r:tm?'':'10',w:'',t:tm?'30':''}))})}},
   wSwitch:()=>{const c=S.clients[S.live.cid];const ps=(c&&c.programs)||[];const opts=ps.flatMap(p=>p.days.map(d=>`<button type="button" data-a="switchDay" data-p="${esc(p.id)}" data-d="${esc(d.id)}">${esc(d.name)}<small>${esc(p.name)} · ${d.exercises.length} exercises</small></button>`)).join('');
     sheet(`<h3>Switch workout</h3><p class="note">Exercises with logged sets stay. Everything not started is replaced by the day you pick.</p>${opts?`<div class="pick">${opts}</div>`:'<p class="note">This client has no program days yet.</p>'}<div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Cancel</button></div>`)},
   switchDay:b=>{const c=S.clients[S.live.cid],p=c.programs.find(x=>x.id===b.dataset.p),d=fixDay(cl(p.days.find(x=>x.id===b.dataset.d)));const s=S.live;
@@ -974,7 +1015,7 @@ function planSheet(){const c=cur(),solo=S.pmode==='solo';const ms=new Date(S.pk+
   ${opts.length?`<div class="pick">${opts.map(x=>`<button type="button" data-a="planPick" data-p="${esc(x.p.id)}" data-d="${esc(x.d.id)}">${esc(x.d.name)}<small>${esc(x.p.name)} · ${x.d.exercises.length} exercises${x.d.trainerOnly?' · trainer only':''}</small></button>`).join('')}</div>`:'<p class="note">No workouts to pick. Add a program day first, or turn on "Client can see" for one.</p>'}
   <div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Cancel</button></div>`)}
 function applyPick(t){const P=S.pick,s=S.live;
-  if(P.mode==='swap'){const e=s.exercises[P.i];const n=toLive(t);if(!n.sets.length)n.sets=e.sets.map(x=>({...x,ar:'',aw:'',at:'',done:false}));s.exercises[P.i]=n;toast('Swapped to '+n.name)}
+  if(P.mode==='swap'){const e=s.exercises[P.i];const n=toLive(t);if(!n.sets.length)n.sets=e.sets.map(x=>({...x,w:'',t:n.type==='time'?(x.t||'30'):x.t,r:n.type==='time'?'':(x.r||'10'),ar:'',aw:'',at:'',done:false}));s.exercises[P.i]=n;toast('Swapped to '+n.name)}
   else{const n=toLive(t);if(!n.sets.length)n.sets=[{r:'10',w:'',t:'',ar:'',aw:'',at:'',done:false}];s.exercises.push(n);toast('Added '+n.name)}
   S.cd=null;S.pick=null;closeSheet();saveSession(s);render();if(P.mode==='add')setTimeout(()=>{const l=[...document.querySelectorAll('.wx')].pop();l&&l.scrollIntoView({block:'center'})},30)}
 
@@ -1001,7 +1042,7 @@ function onField(e){const el=e.target,f=el.dataset.f;if(!f)return;const v=el.val
     case'mtext':S.mText=v;break;
     case'au':S.auth[el.dataset.k]=v;break;
     case'cf':S.form[el.dataset.k]=v;break;
-    case'pk':{S.pick.q=v;const list=allTemplates(S.clients[S.live.cid]||{}).filter(x=>!v||x.e.name.toLowerCase().includes(v.toLowerCase()));S._pl=list;const pl=document.getElementById('plist');if(pl)pl.innerHTML=pickList(list);break}
+    case'pk':{S.pick.q=v;const pl=document.getElementById('plist');if(pl)pl.innerHTML=pickList();break}
     case'pkn':S.pick.n=v;break;
   }}
 document.addEventListener('input',onField);
