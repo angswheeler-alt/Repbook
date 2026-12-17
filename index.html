@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Repbook</title>
+<meta name="repbook-version" content="2026-12-17.1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1a32c9">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -181,6 +182,9 @@ main{padding:16px 0 120px}
 .pin{letter-spacing:.6em;font-size:24px;text-align:center;font-weight:700;max-width:200px}
 .code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em}
 .privacy p{margin:0 0 10px;line-height:1.5}
+#upd{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 10px 10px 16px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);width:max-content;max-width:92vw;font-weight:600;font-size:15px}
+#upd button{background:var(--acc);color:var(--on);border:0;border-radius:10px;min-height:40px;padding:0 14px;font-weight:700}
+.bkp{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:12px;padding:8px 8px 8px 14px;margin:6px 0 10px;font-size:14px}
 .side{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .side h4{font-size:20px;margin-bottom:6px}
 .side ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
@@ -692,7 +696,7 @@ function home(){
     :`<input type="search" placeholder="Search clients" value="${esc(S.q)}" data-f="q" aria-label="Search clients"><div id="clist">${clientCards()}</div>${S.dl?'<div class="row" style="margin-top:16px"><button class="btn" data-a="xlAll">Export all clients to Excel</button></div>':''}`;
   const who=mode==='db'?`<span class="sync mute" style="font-size:13px"></span><button class="acct" data-a="acct" aria-label="Account"><span class="av sm">${esc(initials(S.me||'Me'))}</span></button>`:'';
   const ht=S.htab||'clients';const htabs=`<nav class="tabs" style="margin-bottom:8px"><button class="${ht==='clients'?'on':''}" data-a="htab" data-k="clients">Clients</button><button class="${ht==='week'?'on':''}" data-a="htab" data-k="week">This week</button><button class="${ht==='tpl'?'on':''}" data-a="htab" data-k="tpl">Templates</button><button class="${ht==='me'?'on':''}" data-a="htab" data-k="me">Me</button></nav>`;
-  return`<header class="top"><div class="wrap"><h1>${ht==='week'?'Schedule':ht==='tpl'?'Templates':ht==='me'?'Me':'Clients'}</h1>${who}${n&&ht==='clients'?'<button class="btn pri" data-a="newClient">+ Client</button>':''}</div></header><main class="wrap">${htabs}${liveBanner()}${note}${ht==='week'?weekAll():ht==='tpl'?tplView():ht==='me'?meView():body}</main>`}
+  return`<header class="top"><div class="wrap"><h1>${ht==='week'?'Schedule':ht==='tpl'?'Templates':ht==='me'?'Me':'Clients'}</h1>${who}${n&&ht==='clients'?'<button class="btn pri" data-a="newClient">+ Client</button>':''}</div></header><main class="wrap">${htabs}${liveBanner()}${note}${ht==='clients'&&n?(()=>{const t=ls.get('repbook.lastBackup.'+S.uid);return!t||Date.now()-t>7*864e5?`<div class="bkp"><span>${t?'Last backup was '+Math.floor((Date.now()-t)/864e5)+' days ago':"You haven't backed up yet"}</span><button class="btn sm" data-a="backup">Back up now</button></div>`:''})():''}${ht==='week'?weekAll():ht==='tpl'?tplView():ht==='me'?meView():body}</main>`}
 function meView(){const c=selfC();
   if(!c)return`<section class="card" style="margin:16px 0;text-align:center"><h2 style="font-size:32px">Track your own training</h2><p class="note">Log your own workouts, food and body measurements here, the same way your clients do. Clients never see this.</p><button class="btn pri" data-a="meSetup" style="margin-top:8px">Set up my tracking</button></section>`;
   S.cid=c.id;S.nutriAll=S.nutriAll||{};S.nutri=S.nutriAll[c.id]=S.nutriAll[c.id]||{};
@@ -1281,12 +1285,35 @@ const A={
     const map={};let nc=0,ns=0;(d.clients||[]).forEach(c=>{const id=uid();map[c.id]=id;saveClient({...c,id});nc++});
     (d.sessions||[]).forEach(x=>{if(!map[x.cid])return;saveSession({...x,id:uid(),cid:map[x.cid]},true);ns++});
     closeSheet();render();toast(`Imported ${nc} clients and ${ns} sessions`)},
-  acct:()=>sheet(`<h3>${S.me?esc(S.me):'Your account'}</h3><p class="note">Your clients and sessions are private to you. Other trainers using Repbook only see their own.</p><div class="pick">${S.admin?'<button type="button" data-a="invites">Invite a trainer<small>Make an invite code and see who joined</small></button>':''}<button type="button" data-a="privacy">Privacy</button><button type="button" data-a="delAcct">Delete my account<small>Removes you and all your clients\' data</small></button><button type="button" data-a="importOld">Move from old Repbook<small>Bring clients over from the version inside Claude</small></button><button type="button" data-a="newPw">Change password</button><button type="button" data-a="installHelp">Add Repbook to your home screen</button><button type="button" data-a="tOut">Sign out${unsaved()?' <small>'+unsaved()+' changes not saved yet</small>':''}</button></div><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Done</button></div>`),
+  acct:()=>sheet(`<h3>${S.me?esc(S.me):'Your account'}</h3><p class="note">Your clients and sessions are private to you. Other trainers using Repbook only see their own.</p><div class="pick">${S.admin?'<button type="button" data-a="invites">Invite a trainer<small>Make an invite code and see who joined</small></button>':''}<button type="button" data-a="backup">Download backup<small>${(()=>{const t=ls.get('repbook.lastBackup.'+S.uid);return t?'Last backup '+fShort(t):'Never backed up'})()} · one file with all your data</small></button><button type="button" data-a="restore">Restore from a backup</button><button type="button" data-a="privacy">Privacy</button><button type="button" data-a="delAcct">Delete my account<small>Removes you and all your clients\' data</small></button><button type="button" data-a="importOld">Move from old Repbook<small>Bring clients over from the version inside Claude</small></button><button type="button" data-a="newPw">Change password</button><button type="button" data-a="installHelp">Add Repbook to your home screen</button><button type="button" data-a="tOut">Sign out${unsaved()?' <small>'+unsaved()+' changes not saved yet</small>':''}</button></div><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Done</button></div>`),
   forgot:()=>{S.mText=S.auth.email||'';sheet(`<form data-s="forgotGo"><h3>Reset password</h3><p class="note">We'll email you a link to set a new password.</p><input type="email" data-f="mtext" value="${esc(S.mText)}" placeholder="Email" required><div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Send link</button></div></form>`)},
   forgotGo:async()=>{const r=await sb.auth.resetPasswordForEmail(S.mText.trim(),{redirectTo:SITE});closeSheet();toast(r.error?"Couldn't send it. Try again in a minute":'Check your email for the reset link')},
   newPw:()=>{S.mText='';sheet(`<form data-s="newPwGo"><h3>${S.recover?'Set a new password':'Change password'}</h3><input type="password" data-f="mtext" minlength="6" placeholder="New password (6+ characters)" autocomplete="new-password" required><div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Save</button></div></form>`)},
   newPwGo:async()=>{const r=await sb.auth.updateUser({password:S.mText});if(r.error){toast(r.error.message);return}closeSheet();toast('Password updated');
     if(S.recover){S.recover=false;history.replaceState(null,'',SITE);const {data}=await sb.auth.getSession();if(data.session&&mode!=='db')trainerStart(data.session.user)}},
+  doUpdate:async()=>{if(unsaved()){toast('Saving first…');await flush();if(unsaved()){toast("Can't refresh until your changes save");return}}
+    try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.update().catch(()=>{})))}if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+    location.reload()},
+  backup:async()=>{toast('Preparing backup…');try{
+      const q=t=>sb.from(t).select('*');const [c,se,tp,m,n]=await Promise.all([q('clients'),q('sessions'),q('templates'),q('measures'),q('nutrition')]);
+      const err=c.error||se.error||tp.error||m.error||n.error;if(err)throw err;
+      const strip=r=>{const x={...r};delete x.pin_hash;delete x.pin_fail;delete x.pin_lock;delete x.client_token;return x};
+      const data={app:'Repbook',version:1,exported_at:new Date().toISOString(),trainer:S.me||'',clients:c.data.map(strip),sessions:se.data,templates:tp.data,measures:m.data,nutrition:n.data};
+      saveFile(`Repbook backup ${today()}.json`,new Blob([JSON.stringify(data)],{type:'application/json'}));
+      ls.set('repbook.lastBackup.'+S.uid,Date.now());closeSheet();render();toast(`Backup saved: ${data.clients.length} clients, ${data.sessions.length} sessions`)}
+    catch(e){console.warn(e);toast("Couldn't make the backup. Check your connection")}},
+  restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
+      let d;try{d=JSON.parse(await f.text())}catch(e){toast("That file isn't a Repbook backup");return}
+      if(d.app!=='Repbook'||!Array.isArray(d.clients)){toast("That file isn't a Repbook backup");return}
+      if(!await ask(`Restore ${d.clients.length} clients, ${(d.sessions||[]).length} sessions, ${(d.templates||[]).length} templates from ${fShort(new Date(d.exported_at).getTime())}? Anything with the same ID is replaced with the backup copy. Nothing else is deleted.`,'Restore'))return;
+      toast('Restoring…');const up=async(t,rows,map)=>{for(let k=0;k<rows.length;k+=200){const r=await sb.from(t).upsert(rows.slice(k,k+200).map(map));if(r.error)throw r.error}};
+      try{await up('clients',d.clients,r=>({id:r.id,data:r.data,client_access:r.client_access!==false}));
+        await up('templates',d.templates||[],r=>({id:r.id,data:r.data}));
+        await up('sessions',d.sessions||[],r=>({id:r.id,client_id:r.client_id,data:r.data,by:r.by||'trainer'}));
+        await up('measures',d.measures||[],r=>({id:r.id,client_id:r.client_id,data:r.data,by:r.by||'trainer'}));
+        await up('nutrition',d.nutrition||[],r=>({id:r.id,client_id:r.client_id,day:r.day,data:r.data}));
+        await loadTrainer();closeSheet();render();toast('Restore complete')}
+      catch(e){console.warn(e);toast("Restore stopped partway. Check your connection and run it again; it's safe to repeat")}};i.click()},
   tOut:async()=>{if(unsaved()&&!await ask(`${unsaved()} changes haven't saved yet. Sign out anyway and lose them?`,'Sign out','d'))return;closeSheet();ls.del(obKey);ls.del(snapKey());await sb.auth.signOut();S.clients={};S.sessions={};S.live=null;mode='out';S.view='home';render()},
   xlClient:()=>{const c=cur();exportXL([{c,ss:doneSessions(c.id).slice().reverse()}],c.name+' training log')},
   xlAll:()=>{const list=sorted().map(c=>({c,ss:doneSessions(c.id).slice().reverse()}));if(!list.length)return;exportXL(list,'Clients training tracker '+today())},
@@ -1403,6 +1430,11 @@ document.addEventListener('input',onField);
 document.addEventListener('change',e=>{const f=e.target.dataset.f;if(f==='itarget'||f==='nunit')onField(e)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)closeSheet()});
 boot();
+const APP_VER=(document.querySelector('meta[name=repbook-version]')||{}).content||'';
+async function checkUpdate(){if(location.protocol!=='https:'||S.updReady)return;try{const r=await fetch(SITE+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/name="repbook-version" content="([^"]+)"/);
+  if(m&&m[1]!==APP_VER){S.updReady=true;showUpd()}}catch(e){}}
+function showUpd(){if(document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>A new version of Repbook is ready</span><button data-a="doUpdate">Refresh</button>';document.body.appendChild(d)}
+setTimeout(checkUpdate,8000);setInterval(checkUpdate,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
 }
 </script>
