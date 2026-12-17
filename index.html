@@ -101,6 +101,35 @@ main{padding:16px 0 120px}
 .rest.on b{font-family:"Barlow Condensed";font-size:34px;line-height:1;font-variant-numeric:tabular-nums;min-width:70px;text-align:center}
 .sync.warn{color:var(--hot);font-weight:600}
 .band .sync.warn{color:#ffd2c7}
+.wkn{display:flex;align-items:center;gap:8px}.wkn b{min-width:110px;text-align:center}
+.wd{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.wd.today .wdh b{color:var(--acc)}
+.wdh{display:grid}.wdh b{font-family:"Barlow Condensed";font-size:22px;line-height:1}.wdh span{font-size:13px;color:var(--mute)}
+.wdi{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.wdi.col{flex-direction:column;align-items:stretch}
+.pchip{display:grid;text-align:start;border-radius:12px;padding:6px 12px;min-height:44px;font-weight:600;font-size:15px;border:1px solid transparent;background:var(--soft);color:var(--ink)}
+.pchip small,.srow span,.crow small{font-weight:400;font-size:12px;color:var(--mute)}
+.pchip.solo{background:var(--card);border:1.5px dashed var(--acc)}
+.pchip.done,.srow.done,.crow.done{opacity:.6}.pchip.missed,.srow.missed{border-color:var(--hot)}
+.addp{width:44px;height:44px;border-radius:12px;border:1px dashed var(--line);background:none;font-size:22px;color:var(--mute)}
+.srow{display:grid;text-align:start;background:var(--soft);border:1px solid transparent;border-radius:12px;padding:8px 12px;min-height:44px}
+.srow.solo{background:var(--card);border:1.5px dashed var(--acc)}
+.cwd{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.cwd b{font-family:"Barlow Condensed";font-size:20px;line-height:1.1;display:grid}.cwd b small{font-family:Inter;font-size:12px;font-weight:400;color:var(--mute)}
+.cwd.today b{color:var(--acc)}
+.crow{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:4px 0}.crow span{display:grid;font-weight:600}.crow.trainer span{font-weight:400;color:var(--mute)}
+.vis{border:0;border-radius:999px;padding:6px 12px;min-height:36px;font-size:13px;font-weight:600;margin-top:8px}
+.vis.on{background:var(--soft);color:var(--acc)}.vis.off{background:var(--fld);color:var(--mute);border:1px solid var(--line)}
+.day.tonly{border-style:dashed}
+.cstats{display:flex;gap:10px;margin-bottom:12px}.cstats div{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.cstats b{display:block;font-family:"Barlow Condensed";font-size:34px;line-height:1;color:var(--acc)}.cstats span{font-size:13px;color:var(--mute)}
+.lifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.lift{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.lh{display:flex;gap:8px;align-items:center;justify-content:space-between}.lh b{font-weight:600}
+.newb{background:var(--hot);color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:2px 8px;white-space:nowrap}
+.lv{display:flex;align-items:flex-end;gap:12px;margin-top:6px}
+.big{font-family:"Barlow Condensed";font-size:40px;line-height:1;font-weight:700}.big small{font-size:16px;color:var(--mute);font-family:Inter;font-weight:500}
+.spark{flex:1;display:flex;align-items:flex-end;gap:4px;height:40px}.spark i{flex:1;background:var(--acc);opacity:.75;border-radius:3px 3px 0 0;min-width:6px}
+.spark i:last-child{opacity:1}
 .side{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .side h4{font-size:20px;margin-bottom:6px}
 .side ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
@@ -412,11 +441,62 @@ function liveBanner(){const a=activeSession();if(!a)return'';const c=S.clients[a
 function clientCards(){const q=S.q.trim().toLowerCase();const list=sorted().filter(c=>!q||(c.name||'').toLowerCase().includes(q)||(c.goal||'').toLowerCase().includes(q));
   if(!list.length)return`<p class="note">No clients match “${esc(S.q)}”.</p>`;
   return list.map(c=>{const l=doneSessions(c.id)[0];return`<button class="cc" data-a="openClient" data-id="${esc(c.id)}"><span class="av">${esc(initials(c.name))}</span><span class="ci"><b>${esc(c.name)}</b><small>${esc([c.goal,l?'Last trained '+fShort(l.start):'No sessions yet'].filter(Boolean).join(' · '))}</small></span><span class="chev">›</span></button>`}).join('')}
+/* ---------- weekly plan ---------- */
+const dkey=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const wk0=()=>S.wk||(S.wk=xWeek(Date.now()));
+const weekDays=w=>Array.from({length:7},(_,i)=>{const d=new Date(w);d.setDate(d.getDate()+i);return d.getTime()});
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function findDay(c,pid,did){for(const p of c.programs||[]){if(pid&&p.id!==pid)continue;const d=p.days.find(x=>x.id===did);if(d)return{p,d}}return null}
+const planOf=(c,k)=>(c.plan&&c.plan[k])||[];
+function itemState(c,k,it){const w=xWeek(new Date(k+'T12:00').getTime());const done=Object.values(S.sessions).some(s=>s.cid===c.id&&s.status==='done'&&it.did&&s.did===it.did&&xWeek(s.start)===w);
+  return done?'done':k<dkey(Date.now())?'missed':''}
+const wkLabel=w=>`${fShort(w)} - ${fShort(w+6*864e5)}`;
+const wkNav=()=>`<div class="wkn"><button class="btn sm" data-a="wkNav" data-k="-1" aria-label="Previous week">‹</button><b>${xWeek(Date.now())===wk0()?'This week':esc(wkLabel(wk0()))}</b><button class="btn sm" data-a="wkNav" data-k="1" aria-label="Next week">›</button></div>`;
+function weekTab(c){const w=wk0(),tk=dkey(Date.now());
+  return`<div class="row" style="margin:16px 0 8px">${wkNav()}<span style="flex:1"></span><button class="btn sm" data-a="wkCopy">Copy last week</button></div>
+  <p class="note">Tap + to plan a workout. <b>With you</b> is a session you run. <b>On their own</b> shows up for ${esc((c.name||'').split(' ')[0])} to do solo.</p>
+  ${weekDays(w).map((ms,i)=>{const k=dkey(ms),items=planOf(c,k);
+    return`<div class="wd${k===tk?' today':''}"><div class="wdh"><b>${DN[i]}</b><span>${esc(fShort(ms))}</span></div><div class="wdi">
+    ${items.map(it=>{const f=findDay(c,it.pid,it.did),st=itemState(c,k,it);return`<button class="pchip ${it.mode} ${st}" data-a="planItem" data-k="${k}" data-id="${esc(it.id)}">${st==='done'?'✓ ':''}${esc(f?f.d.name:'Removed workout')}<small>${it.mode==='solo'?'On their own':'With you'}${st==='missed'?' · missed':''}</small></button>`}).join('')}
+    <button class="addp" data-a="planAdd" data-k="${k}" aria-label="Add a workout on ${DN[i]}">+</button></div></div>`}).join('')}`}
+function weekAll(){const w=wk0(),tk=dkey(Date.now());const cs=sorted();let any=false;
+  const html=weekDays(w).map((ms,i)=>{const k=dkey(ms);const rows=[];cs.forEach(c=>planOf(c,k).forEach(it=>{const f=findDay(c,it.pid,it.did);rows.push({c,it,f,st:itemState(c,k,it)})}));if(rows.length)any=true;
+    rows.sort((a,b)=>(a.it.mode===b.it.mode?0:a.it.mode==='trainer'?-1:1));
+    return`<div class="wd${k===tk?' today':''}"><div class="wdh"><b>${DN[i]}</b><span>${esc(fShort(ms))}</span></div><div class="wdi col">
+    ${rows.map(r=>`<button class="srow ${r.it.mode} ${r.st}" data-a="openWeek" data-id="${esc(r.c.id)}"><b>${r.st==='done'?'✓ ':''}${esc(r.c.name)}</b><span>${esc(r.f?r.f.d.name:'Workout')} · ${r.it.mode==='solo'?'on their own':'with you'}${r.st==='missed'?' · missed':''}</span></button>`).join('')||'<span class="mute" style="font-size:14px;padding:6px 0">Nothing planned</span>'}</div></div>`}).join('');
+  return`<div class="row" style="margin:12px 0 8px">${wkNav()}</div>${any?'':'<p class="note">Nothing planned this week. Open a client, go to their <b>Week</b> tab and tap + on a day.</p>'}${html}`}
+/* ---------- client progress ---------- */
+function cProgress(c){const ss=Object.values(S.sessions).filter(s=>s.status==='done'&&s.cid===c.id).sort((a,b)=>a.start-b.start);
+  if(!ss.length)return`<section class="card" style="margin:16px 0"><h3 style="font-size:26px">Your progress</h3><p class="note">Finish a workout and your best lifts show up here.</p></section>`;
+  const now=Date.now(),mo=new Date();const month=ss.filter(s=>{const d=new Date(s.start);return d.getMonth()===mo.getMonth()&&d.getFullYear()===mo.getFullYear()}).length;
+  const wks=new Set(ss.map(s=>xWeek(s.start)));let streak=0,w=xWeek(now);if(!wks.has(w))w-=6048e5;while(wks.has(w)){streak++;w-=6048e5}
+  const L=new Map();ss.forEach(s=>s.exercises.forEach(e=>{const ds=e.sets.filter(x=>x.done);if(!ds.length)return;const k=xKey(e.name);if(!k)return;
+    const g=L.get(k)||{name:e.name,n:0,best:0,bestSet:null,bestAt:0,e1:0,tm:e.type==='time',bt:0,wk:new Map()};g.n++;
+    ds.forEach(x=>{const wt=num(x.aw),r=num(x.ar),t=num(x.at);
+      if(wt>g.best){g.best=wt;g.bestSet=x;g.bestAt=s.start}
+      if(wt>0&&r>0&&r<=15)g.e1=Math.max(g.e1,wt*(1+r/30));
+      if(t>g.bt){g.bt=t;if(!g.best)g.bestAt=s.start}
+      const wk=xWeek(s.start),v=wt||t||r;g.wk.set(wk,Math.max(g.wk.get(wk)||0,v))});
+    L.set(k,g)}));
+  const lifts=[...L.values()].filter(g=>g.best||g.bt).sort((a,b)=>b.n-a.n).slice(0,8);
+  return`<section style="margin:20px 0 8px"><h3 style="font-size:28px;margin-bottom:10px">Your progress</h3>
+  <div class="cstats"><div><b>${ss.length}</b><span>Workouts</span></div><div><b>${month}</b><span>This month</span></div><div><b>${streak}</b><span>Week streak</span></div></div>
+  <div class="lifts">${lifts.map(g=>{const vals=[...g.wk.entries()].sort((a,b)=>a[0]-b[0]).slice(-6).map(x=>x[1]);const mx=Math.max(...vals,1);
+    const fresh=now-g.bestAt<14*864e5&&g.n>1;const big=g.best?`${g.best}<small> lb</small>`:`${g.bt}<small> sec</small>`;
+    return`<article class="lift"><div class="lh"><b>${esc(g.name)}</b>${fresh?'<span class="newb">New best!</span>':''}</div>
+    <div class="lv"><div class="big">${big}</div><div class="spark" aria-hidden="true">${vals.length<2?'':vals.map(v=>`<i style="height:${Math.max(8,v/mx*100)}%"></i>`).join('')}</div></div>
+    <p class="note" style="margin:2px 0 0">${g.bestSet&&g.best?`Best set ${esc(setText(g.bestSet,'reps'))}`:'Longest hold'}${g.e1?` · est. max ${Math.round(g.e1)} lb`:''}</p></article>`}).join('')}</div></section>`}
+function cWeek(c){const w=xWeek(Date.now()),tk=dkey(Date.now());const rows=weekDays(w).map((ms,i)=>({ms,i,k:dkey(ms),items:planOf(c,dkey(ms))})).filter(r=>r.items.length);
+  const tn=c.trainer?esc(c.trainer.split(' ')[0]):'your trainer';
+  return`<section class="card" style="margin:14px 0"><h3 style="font-size:26px;margin-bottom:6px">This week</h3>${rows.length?rows.map(r=>`<div class="cwd${r.k===tk?' today':''}"><b>${DN[r.i]}<small>${esc(fShort(r.ms))}</small></b><div class="wdi col">
+    ${r.items.map(it=>{if(it.mode!=='solo')return`<div class="crow trainer"><span>Session with ${tn}</span></div>`;const f=findDay(c,it.pid,it.did);if(!f)return'';const st=itemState(c,r.k,it);
+      return`<div class="crow ${st}"><span>${st==='done'?'✓ ':''}${esc(f.d.name)}<small>On your own${st==='missed'?' · missed':''}</small></span>${st==='done'?'':`<button class="btn sm pri" data-a="start" data-p="${esc(f.p.id)}" data-d="${esc(f.d.id)}">Start</button>`}</div>`}).join('')}</div></div>`).join(''):`<p class="note">${tn==='your trainer'?'Your trainer':tn} hasn't planned this week yet. You can still do any workout below.</p>`}</section>`}
 function chome(){const c=cur();if(!c)return home();
   const mine=Object.values(S.sessions).filter(x=>x.status==='done'&&x.by==='client').sort((a,b)=>b.start-a.start);
   const days=(c.programs||[]).flatMap(p=>p.days.map(d=>({p,d})));
   return`<header class="top"><div class="wrap"><h1>Hi ${esc((c.name||'').split(' ')[0])}</h1><span class="sync mute" style="font-size:13px"></span><button class="btn sm" data-a="cMenu">Options</button></div></header>
-  <main class="wrap">${liveBanner()}<p class="note">Your program${c.trainer?' from '+esc(c.trainer):''}. Changes they make show up here.</p>
+  <main class="wrap">${liveBanner()}${cWeek(c)}${cProgress(c)}
+  <h3 style="font-size:26px;margin:20px 0 4px">All your workouts</h3><p class="note">From ${c.trainer?esc(c.trainer):'your trainer'}. Changes they make show up here.</p>
   ${days.map(({p,d})=>{const l=mine.find(x=>x.did===d.id);return`<article class="day"><div class="dh"><h4>${esc(d.name)}</h4><span>${d.exercises.length} exercises${l?' · last done '+esc(fShort(l.start)):''}</span></div>
   ${(d.warmup||[]).length?`<p class="note">Warm-up: ${esc(d.warmup.map(w=>w.name).join(', '))}</p>`:''}<ol>${d.exercises.map(e=>`<li>${esc(e.name)}<span>${esc(exSum(e))}</span></li>`).join('')}</ol>
   <button class="btn pri" data-a="start" data-p="${esc(p.id)}" data-d="${esc(d.id)}">Start workout</button></article>`}).join('')||'<p class="note">No days in this program yet.</p>'}
@@ -445,13 +525,14 @@ function home(){
   const body=mode==='loading'?`<p class="note">Loading your clients…</p>`:!n?`<div class="empty"><h2>Add your first client</h2><p>Create a profile, paste in their program, and start logging sessions.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" data-a="newClient">+ New client</button><button class="btn" data-a="sample">Load a sample client</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="link" data-a="importOld">Move clients from old Repbook</button></div></div>`
     :`<input type="search" placeholder="Search clients" value="${esc(S.q)}" data-f="q" aria-label="Search clients"><div id="clist">${clientCards()}</div>${S.dl?'<div class="row" style="margin-top:16px"><button class="btn" data-a="xlAll">Export all clients to Excel</button></div>':''}`;
   const who=mode==='db'?`<span class="sync mute" style="font-size:13px"></span><button class="acct" data-a="acct" aria-label="Account"><span class="av sm">${esc(initials(S.me||'Me'))}</span></button>`:'';
-  return`<header class="top"><div class="wrap"><h1>Clients</h1>${who}${n?'<button class="btn pri" data-a="newClient">+ Client</button>':''}</div></header><main class="wrap">${liveBanner()}${note}${body}</main>`}
+  const ht=S.htab||'clients';const htabs=n?`<nav class="tabs" style="margin-bottom:8px"><button class="${ht==='clients'?'on':''}" data-a="htab" data-k="clients">Clients</button><button class="${ht==='week'?'on':''}" data-a="htab" data-k="week">This week</button></nav>`:'';
+  return`<header class="top"><div class="wrap"><h1>${ht==='week'&&n?'Schedule':'Clients'}</h1>${who}${n?'<button class="btn pri" data-a="newClient">+ Client</button>':''}</div></header><main class="wrap">${htabs}${liveBanner()}${note}${ht==='week'&&n?weekAll():body}</main>`}
 
 function client(){
   const c=cur();if(!c){S.view='home';return home()}
   const ds=doneSessions(c.id),now=new Date(),mo=ds.filter(s=>{const d=new Date(s.start);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length;
-  const tabs=[['program','Program'],['history','History'],['progress','Progress']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
-  const body=S.tab==='history'?history(c):S.tab==='progress'?progress(c):program(c);
+  const tabs=[['program','Program'],['week','Week'],['history','History'],['progress','Progress']].map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
+  const body=S.tab==='history'?history(c):S.tab==='progress'?progress(c):S.tab==='week'?weekTab(c):program(c);
   return`<header class="top"><div class="wrap"><button class="ghost" data-a="home" aria-label="Back to clients">‹ Clients</button><span style="flex:1"></span><span class="sync mute" style="font-size:13px"></span><button class="btn sm" data-a="tSend">Client access</button>${S.dl?'<button class="btn sm" data-a="xlClient">Excel</button>':''}<button class="btn sm" data-a="editClient">Edit</button></div></header>
   <section class="hero"><div class="wrap"><h2>${esc(c.name)}</h2>${c.goal?`<p class="goal">${esc(c.goal)}</p>`:''}${c.notes?`<p class="note">${esc(c.notes)}</p>`:''}
   <div class="stats"><div><b>${ds.length}</b><span>Sessions</span></div><div><b>${mo}</b><span>This month</span></div><div><b>${ds[0]?esc(fShort(ds[0].start)):'–'}</b><span>Last trained</span></div></div>
@@ -464,7 +545,8 @@ function program(c){
   return top+ps.map(p=>`<section class="prog">${progHead(p)}${p.days.map(d=>dayCard(c,p,d)).join('')||'<p class="note">No days in this program.</p>'}</section>`).join('')}
 const progHead=p=>`<div class="ph"><h3>${esc(p.name)}</h3><button class="btn sm" data-a="renameProg" data-p="${esc(p.id)}">Rename</button><button class="btn sm" data-a="delProg" data-p="${esc(p.id)}">Delete</button></div>`;
 function dayCard(c,p,d){const l=doneSessions(c.id).find(s=>s.did===d.id);
-  return`<article class="day"><div class="dh"><h4>${esc(d.name)}</h4><span>${d.exercises.length} exercises${l?' · last done '+esc(fShort(l.start)):''}</span></div>
+  return`<article class="day${d.trainerOnly?' tonly':''}"><div class="dh"><h4>${esc(d.name)}</h4><span>${d.exercises.length} exercises${l?' · last done '+esc(fShort(l.start)):''}</span></div>
+  <button class="vis ${d.trainerOnly?'off':'on'}" data-a="dayVis" data-p="${esc(p.id)}" data-d="${esc(d.id)}">${d.trainerOnly?'Trainer only · client can\'t see':'Client can see · can do on their own'}</button>
   ${(d.warmup||[]).length?`<p class="note">Warm-up: ${esc(d.warmup.map(w=>w.name).join(', '))}</p>`:''}
   <ol>${d.exercises.map(e=>`<li>${esc(e.name)}<span>${esc(exSum(e))}${e.type==='time'?' · timed':''}${(e.alts||[]).length?' · or '+esc(e.alts.map(a=>altName(a.name,e.name)).join(', ')):''}</span></li>`).join('')}</ol>
   <div class="row"><button class="btn pri" data-a="start" data-p="${esc(p.id)}" data-d="${esc(d.id)}">Start workout</button><button class="btn" data-a="editDay" data-p="${esc(p.id)}" data-d="${esc(d.id)}">Edit</button><button class="link" data-a="delDay" data-p="${esc(p.id)}" data-d="${esc(d.id)}">Remove</button></div></article>`}
@@ -727,6 +809,30 @@ const A={
   home:()=>go('home'),
   openClient:b=>go('client',{cid:b.dataset.id,tab:'program',open:null}),
   tab:b=>{S.tab=b.dataset.k;render()},
+  htab:b=>{S.htab=b.dataset.k;render()},
+  openWeek:b=>go('client',{cid:b.dataset.id,tab:'week',open:null}),
+  wkNav:b=>{S.wk=wk0()+ +b.dataset.k*6048e5;S.wk=xWeek(S.wk+864e5*2);render()},
+  wkCopy:()=>{const c=cl(cur());c.plan=c.plan||{};let n=0;weekDays(wk0()).forEach(ms=>{const k=dkey(ms),pk=dkey(ms-6048e5+3600e3*12);const prev=c.plan[pk]||[];
+      if(prev.length&&!(c.plan[k]||[]).length){c.plan[k]=prev.map(it=>({...it,id:uid()}));n+=prev.length}});
+    if(!n){toast('Nothing to copy, or those days already have workouts');return}saveClient(c);render();toast(`Copied ${n} workout${n>1?'s':''}`)},
+  planAdd:b=>{S.pk=b.dataset.k;S.pmode=S.pmode||'trainer';planSheet()},
+  pmode:b=>{S.pmode=b.dataset.k;planSheet()},
+  planPick:b=>{const c=cl(cur());c.plan=c.plan||{};(c.plan[S.pk]=c.plan[S.pk]||[]).push({id:uid(),pid:b.dataset.p,did:b.dataset.d,mode:S.pmode});saveClient(c);closeSheet();render()},
+  planItem:b=>{const c=cur(),k=b.dataset.k,it=planOf(c,k).find(x=>x.id===b.dataset.id);if(!it)return;const f=findDay(c,it.pid,it.did);S.pk=k;S.pid=it.id;
+    const canSolo=f&&!f.d.trainerOnly;
+    sheet(`<h3>${esc(f?f.d.name:'Workout')}</h3><p class="note">${esc(fDate(new Date(k+'T12:00').getTime()))} · ${it.mode==='solo'?'On their own':'With you'}</p><div class="pick">
+      ${it.mode==='solo'?'<button type="button" data-a="planMode" data-k="trainer">Make it a session with you</button>':canSolo?'<button type="button" data-a="planMode" data-k="solo">Let them do it on their own</button>':'<button type="button" disabled>Trainer-only workout<small>Turn on "Client can see" on this day to assign it solo</small></button>'}
+      ${f&&it.mode==='trainer'?`<button type="button" data-a="planStart">Start this workout now</button>`:''}
+      <button type="button" data-a="planMove">Move to another day</button><button type="button" data-a="planDel">Remove from ${esc(DN[(new Date(k+'T12:00').getDay()+6)%7])}</button></div>
+      <div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Close</button></div>`)},
+  planMode:b=>{const c=cl(cur()),it=planOf(c,S.pk).find(x=>x.id===S.pid);if(!it)return;it.mode=b.dataset.k;saveClient(c);closeSheet();render()},
+  planDel:()=>{const c=cl(cur());c.plan[S.pk]=planOf(c,S.pk).filter(x=>x.id!==S.pid);if(!c.plan[S.pk].length)delete c.plan[S.pk];saveClient(c);closeSheet();render()},
+  planStart:()=>{const c=cur(),it=planOf(c,S.pk).find(x=>x.id===S.pid),f=it&&findDay(c,it.pid,it.did);closeSheet();if(f)startSession(c,f.p,f.d)},
+  planMove:()=>{sheet(`<h3>Move to</h3><div class="pick">${weekDays(xWeek(new Date(S.pk+'T12:00').getTime())).map((ms,i)=>`<button type="button" data-a="planMoveTo" data-k="${dkey(ms)}">${DN[i]} · ${esc(fShort(ms))}</button>`).join('')}</div><div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Cancel</button></div>`)},
+  planMoveTo:b=>{const c=cl(cur());const arr=planOf(c,S.pk);const it=arr.find(x=>x.id===S.pid);if(!it)return;c.plan[S.pk]=arr.filter(x=>x!==it);if(!c.plan[S.pk].length)delete c.plan[S.pk];(c.plan[b.dataset.k]=c.plan[b.dataset.k]||[]).push(it);saveClient(c);closeSheet();render()},
+  dayVis:b=>{const c=cl(cur()),f=findDay(c,b.dataset.p,b.dataset.d);if(!f)return;f.d.trainerOnly=!f.d.trainerOnly;
+    if(f.d.trainerOnly)Object.values(c.plan||{}).forEach(a=>a.forEach(it=>{if(it.did===f.d.id&&it.mode==='solo')it.mode='trainer'}));
+    saveClient(c);render();toast(f.d.trainerOnly?`${f.d.name} is now trainer only`:`${c.name.split(' ')[0]} can see ${f.d.name}`)},
   newClient:()=>{S.form={name:'',goal:'',notes:''};clientSheet()},
   editClient:()=>{const c=cur();S.form={id:c.id,name:c.name,goal:c.goal||'',notes:c.notes||''};clientSheet()},
   saveForm:()=>{const f=S.form;if(!f.name.trim()){toast('Add a name first');return}
@@ -836,8 +942,8 @@ const A={
     <textarea id="msgbox" readonly style="min-height:110px">${esc(S.msg)}</textarea>
     <button class="btn" style="width:100%;margin-top:12px" data-a="preview">See what ${esc(first)} sees</button>
     <div class="row" style="margin-top:12px"><button class="btn ${on?'':'pri'}" data-a="tAccess">${on?'Turn off access':'Turn on access'}</button><span style="flex:1"></span><button class="btn" data-a="mClose">Done</button><button class="btn pri" data-a="copyMsg">Copy invite</button></div>`)},
-  preview:async()=>{const c=cur(),t=S.ctok&&S.ctok[c.id];if(!t){toast('Save this client first, then try again');return}
-    if(unsaved()){toast('Wait until everything says Saved');return}
+  preview:async()=>{const c=cur();if(unsaved()){toast('Wait until everything says Saved');return}
+    if(!(S.ctok&&S.ctok[c.id])){try{await loadTrainer()}catch(e){}}const t=S.ctok&&S.ctok[c.id];if(!t){toast("Couldn't reach the server. Try again in a moment");return}
     if(!await ask(`Open the client view as ${c.name}? Workouts you log there count as ${c.name.split(' ')[0]}'s solo workouts. Tap Options, then Back to trainer view, to return.`,'Open client view'))return;
     ls.set('repbook.preview',1);try{localStorage.setItem(TKEY,t)}catch(e){}location.reload()},
   tAccess:()=>{const c=cur();S.access=S.access||{};const on=S.access[c.id]===false;S.access[c.id]=on;enqueue('a'+c.id,{t:'acc',id:c.id,on});closeSheet();toast(on?'Access on':`${c.name} can't sign in now`)},
@@ -861,6 +967,12 @@ const A={
 };
 function confirmAlt(e){toast('Sets already logged. Use Swap to replace it.');return false}
 function sig(list){return JSON.stringify(list.map(e=>[(e.name||'').trim().toLowerCase(),e.type,e.sets.length]))}
+function planSheet(){const c=cur(),solo=S.pmode==='solo';const ms=new Date(S.pk+'T12:00').getTime();
+  const opts=(c.programs||[]).flatMap(p=>p.days.map(d=>({p,d}))).filter(x=>!solo||!x.d.trainerOnly);
+  sheet(`<h3>${esc(fDate(ms))}</h3><div class="seg" style="margin:0 0 6px"><button type="button" class="${solo?'':'on'}" data-a="pmode" data-k="trainer">With you</button><button type="button" class="${solo?'on':''}" data-a="pmode" data-k="solo">On their own</button></div>
+  <p class="note">${solo?'They\'ll see it in their week and can start it themselves. Trainer-only days are hidden here.':'A session you run together. They see "Session with you" on that day.'}</p>
+  ${opts.length?`<div class="pick">${opts.map(x=>`<button type="button" data-a="planPick" data-p="${esc(x.p.id)}" data-d="${esc(x.d.id)}">${esc(x.d.name)}<small>${esc(x.p.name)} · ${x.d.exercises.length} exercises${x.d.trainerOnly?' · trainer only':''}</small></button>`).join('')}</div>`:'<p class="note">No workouts to pick. Add a program day first, or turn on "Client can see" for one.</p>'}
+  <div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Cancel</button></div>`)}
 function applyPick(t){const P=S.pick,s=S.live;
   if(P.mode==='swap'){const e=s.exercises[P.i];const n=toLive(t);if(!n.sets.length)n.sets=e.sets.map(x=>({...x,ar:'',aw:'',at:'',done:false}));s.exercises[P.i]=n;toast('Swapped to '+n.name)}
   else{const n=toLive(t);if(!n.sets.length)n.sets=[{r:'10',w:'',t:'',ar:'',aw:'',at:'',done:false}];s.exercises.push(n);toast('Added '+n.name)}
