@@ -175,6 +175,8 @@ main{padding:16px 0 120px}
 .ntab td{text-align:center;padding:8px 4px;border-bottom:1px solid var(--line)}.ntab td:first-child{text-align:start;display:grid;font-weight:600}.ntab td small{font-weight:400;color:var(--mute);font-size:11px}
 .ntab td.ok{color:#15803d;font-weight:700}.ntab td.lo{color:var(--mute)}.ntab td.hi{color:var(--hot);font-weight:700}.ntab tr.tap{cursor:pointer}
 .chk2{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:14px}.chk2 input{width:22px;height:22px}
+.fpanel{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:8px}.fpanel b{font-weight:600}
+.fprev{font-weight:700;font-size:17px;margin:10px 0 4px;font-variant-numeric:tabular-nums}.fprev small{font-weight:400;color:var(--mute);font-size:13px}
 .side{background:var(--soft);border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .side h4{font-size:20px;margin-bottom:6px}
 .side ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
@@ -1005,8 +1007,14 @@ const A={
   cTab:b=>{S.ctab=b.dataset.k;render();scrollTo(0,0)},
   nDay:b=>{const d=new Date((S.nday||today())+'T12:00');d.setDate(d.getDate()+ +b.dataset.k);const k=dkey(d.getTime());if(k>today())return;S.nday=k;render()},
   nWater:b=>{const day=S.nday||today();const d=cl((S.nutri||{})[day]||{day,items:[],water:0});const k=+b.dataset.k;d.water=d.water===k?k-1:k;saveNutri(d);render()},
-  nAdd:()=>{const h=new Date().getHours();S.nf={name:'',meal:(S.nday&&S.nday!==today())?'Snacks':h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snacks',cal:'',p:'',c:'',f:''};nSheet()},
+  nAdd:()=>{const h=new Date().getHours();S.nf={mode:'search',q:'',sel:null,amt:'1',unit:'',name:'',meal:(S.nday&&S.nday!==today())?'Snacks':h<11?'Breakfast':h<15?'Lunch':h<21?'Dinner':'Snacks',cal:'',p:'',c:'',f:''};nSheet()},
   nMeal:b=>{S.nf.meal=b.dataset.k;nSheet()},
+  nMode:b=>{S.nf.mode=b.dataset.k;nSheet()},
+  nPickFood:b=>{const fd=FOODS[+b.dataset.k];S.nf.sel=+b.dataset.k;S.nf.unit=fd.units[0][0];S.nf.amt=fd.units[0][0]==='g'?'100':'1';nSheet();setTimeout(()=>{const i=document.getElementById('namt');if(i){i.focus();i.select()}},60)},
+  nUnpick:()=>{S.nf.sel=null;nSheet()},
+  nAddFood:()=>{const f=S.nf,fd=FOODS[f.sel];if(!fd)return;const v=foodCalc();if(!v||!v.g){toast('Enter an amount');return}
+    const day=S.nday||today();const d=cl((S.nutri||{})[day]||{day,items:[],water:0});d.items=d.items||[];
+    d.items.push({id:uid(),name:`${fd.n}, ${unitLabel(f.amt,f.unit)}`,meal:f.meal,cal:r1(v.cal),p:r1(v.p),c:r1(v.c),f:r1(v.f),q:{food:fd.n,amt:f.amt,unit:f.unit},at:Date.now()});saveNutri(d);closeSheet();render();toast('Added')},
   nRecent:b=>{const x=S._recent[+b.dataset.k];if(!x)return;S.nf={...S.nf,name:x.name,cal:x.cal||'',p:x.p||'',c:x.c||'',f:x.f||''};A.nSave()},
   nSave:()=>{const f=S.nf;if(!f.name.trim()&&!num(f.cal)&&!num(f.p)){toast('Add a food name or a number');return}const day=S.nday||today();
     const d=cl((S.nutri||{})[day]||{day,items:[],water:0});d.items=d.items||[];d.items.push({id:uid(),name:f.name.trim()||'Food',meal:f.meal,cal:f.cal,p:f.p,c:f.c,f:f.f,at:Date.now()});saveNutri(d);closeSheet();render();toast('Added')},
@@ -1234,14 +1242,34 @@ function summary(s){const k=counts(s);let vol=0;s.exercises.forEach(e=>e.sets.fo
     <div class="row end" style="margin-top:12px"><button class="btn" data-a="mClose">Skip</button><button class="btn pri" data-a="cMsgSend">Send</button></div>`
   :`<textarea id="msgbox" readonly style="min-height:70px;margin-top:6px">${esc(S.msg)}</textarea><div class="row end" style="margin-top:12px"><button class="btn" data-a="copyMsg">Copy recap for ${esc((c.name||'client').split(' ')[0])}</button><button class="btn pri" data-a="mClose">Done</button></div>`}</div>`,true)}
 function saveNutri(d){S.nutri=S.nutri||{};S.nutri[d.day]=d;if(mode==='client')enqueue('n'+d.day,{t:'cn',tok:ctoken(),data:cl(d)})}
+const FOODS="Chicken breast, cooked|165,31,0,3.6|breast:172,cup diced:140\nChicken thigh, cooked, skinless|209,26,0,10.9|thigh:90\nGround beef 90% lean, cooked|217,26,0,11.7|patty:85\nGround beef 80% lean, cooked|272,27,0,17.4|patty:85\nGround turkey 93% lean, cooked|190,26,0,9|patty:85\nSteak, sirloin, cooked|200,29,0,9|steak:200\nPork chop, lean, cooked|210,29,0,9.6|chop:150\nSalmon, cooked|206,22,0,12.4|fillet:150\nTuna, canned in water|116,26,0,0.8|can:113\nShrimp, cooked|99,24,0.2,0.3|shrimp:6\nTilapia, cooked|128,26,0,2.7|fillet:87\nCod, cooked|105,23,0,0.9|fillet:180\nEgg, whole|143,12.6,0.7,9.5|large egg:50\nEgg whites|52,10.9,0.7,0.2|large white:33,cup:243\nTofu, firm|144,17.3,2.8,8.7|cup:248\nTurkey deli slices|104,17,4,2|slice:28\nBacon, cooked|541,37,1.4,42|slice:8\nWhey protein powder|400,80,10,6.7|scoop:30\nProtein bar|333,33,37,10|bar:60\nMilk, 2%|50,3.3,4.8,2|cup:244,fl oz:30.5\nMilk, whole|61,3.2,4.8,3.3|cup:244,fl oz:30.5\nMilk, skim|34,3.4,5,0.1|cup:245,fl oz:30.5\nAlmond milk, unsweetened|15,0.4,0.6,1.1|cup:240,fl oz:30\nGreek yogurt, plain nonfat|59,10.2,3.6,0.4|cup:245,container:170\nGreek yogurt, plain 2%|73,9.9,3.9,1.9|cup:245,container:170\nCottage cheese, 2%|84,11,4.3,2.3|cup:226,half cup:113\nCheddar cheese|403,25,1.3,33|slice:28,cup shredded:113\nMozzarella, part skim|254,24,2.8,16|cup shredded:113,stick:28\nParmesan, grated|431,38,4,29|tbsp:5\nButter|717,0.9,0.1,81|tbsp:14,tsp:4.7\nCream cheese|350,6,4,34|tbsp:14.5\nWhite rice, cooked|130,2.7,28,0.3|cup:158\nBrown rice, cooked|112,2.3,23.5,0.8|cup:195\nQuinoa, cooked|120,4.4,21.3,1.9|cup:185\nOats, dry|389,16.9,66.3,6.9|cup:81,tbsp:5\nOatmeal, cooked with water|71,2.5,12,1.5|cup:234\nPasta, cooked|158,5.8,31,0.9|cup:140\nPasta, dry|371,13,75,1.5|cup:91\nBread, white|266,7.6,49,3.3|slice:28\nBread, whole wheat|252,12.5,43,3.5|slice:32\nBagel, plain|250,10,49,1.5|bagel:105\nTortilla, flour|304,8,50,8|tortilla (8 in):49\nTortilla, corn|218,5.7,44.6,2.9|tortilla:26\nPotato, baked|93,2.5,21,0.1|medium:173\nSweet potato, baked|90,2,20.7,0.2|medium:114,cup:200\nGranola|471,10,64,20|cup:122\nCereal, oat O's|376,12,73,6.7|cup:28\nRice cakes|387,8.2,81,2.8|cake:9\nPopcorn, air-popped|387,13,78,4.5|cup:8\nBanana|89,1.1,22.8,0.3|medium:118\nApple|52,0.3,13.8,0.2|medium:182\nOrange|47,0.9,11.8,0.1|medium:131\nBlueberries|57,0.7,14.5,0.3|cup:148\nStrawberries|32,0.7,7.7,0.3|cup:152\nGrapes|69,0.7,18,0.2|cup:151\nAvocado|160,2,8.5,14.7|whole:150,half:75\nMango|60,0.8,15,0.4|cup:165\nPineapple|50,0.5,13,0.1|cup:165\nRaisins|299,3.1,79,0.5|tbsp:9,small box:43\nBroccoli, cooked|35,2.4,7.2,0.4|cup:156\nSpinach, raw|23,2.9,3.6,0.4|cup:30\nSalad greens|17,1.2,3.3,0.3|cup:47\nCarrots|41,0.9,9.6,0.2|medium:61,cup:128\nGreen beans, cooked|35,1.9,7.9,0.3|cup:125\nBell pepper|31,1,6,0.3|medium:119,cup:149\nCucumber|15,0.7,3.6,0.1|cup:104\nTomato|18,0.9,3.9,0.2|medium:123\nCorn, cooked|96,3.4,21,1.5|cup:164,ear:103\nPeas, cooked|84,5.4,15.6,0.2|cup:160\nOnion|40,1.1,9.3,0.1|medium:110\nMixed vegetables, cooked|65,2.9,13,0.2|cup:182\nZucchini|17,1.2,3.1,0.3|cup:124\nAsparagus, cooked|22,2.4,4.1,0.2|cup:180\nCauliflower, cooked|23,1.8,4.1,0.5|cup:124\nBlack beans, cooked|132,8.9,23.7,0.5|cup:172\nChickpeas, cooked|164,8.9,27.4,2.6|cup:164\nLentils, cooked|116,9,20,0.4|cup:198\nHummus|166,7.9,14.3,9.6|tbsp:15\nPeanut butter|588,25,20,50|tbsp:16\nAlmond butter|614,21,19,56|tbsp:16\nAlmonds|579,21,21.6,49.9|almond:1.2,cup:143\nPeanuts|567,25.8,16.1,49.2|cup:146\nWalnuts|654,15,13.7,65|cup:117\nCashews|553,18,30,44|cup:137\nOlive oil|884,0,0,100|tbsp:13.5,tsp:4.5\nChia seeds|486,16.5,42,30.7|tbsp:12\nDark chocolate 70%|598,7.8,46,43|square:10\nOrange juice|45,0.7,10.4,0.2|cup:248,fl oz:31\nCoffee, black|1,0.1,0,0|cup:237\nSoda, regular|42,0,10.6,0|can:368\nBeer, regular|43,0.5,3.6,0|can:356\nWine|85,0.1,2.6,0|glass (5 oz):147\nHoney|304,0.3,82,0|tbsp:21,tsp:7\nSugar|387,0,100,0|tsp:4.2,tbsp:12.6\nMaple syrup|260,0,67,0.1|tbsp:20\nKetchup|112,1.2,26,0.1|tbsp:17\nMayonnaise|680,1,0.6,75|tbsp:13.8\nSalsa|36,1.5,6.6,0.2|tbsp:16\nPizza, cheese|266,11,33,10|slice:107\nFrench fries|312,3.4,41,15|medium order:117\nIce cream, vanilla|207,3.5,23.6,11|cup:132,half cup:66\nChocolate chip cookie|488,5,64,24|cookie:16\nPotato chips|536,7,53,35|bag (1 oz):28".split('\n').map(l=>{const [n,v,u]=l.split('|');const [cal,p,c,f]=v.split(',').map(Number);const units=[];(u||'').split(',').filter(Boolean).forEach(x=>{const i=x.lastIndexOf(':');units.push([x.slice(0,i),+x.slice(i+1)])});units.push(['g',1],['oz',28.35]);return{n,cal,p,c,f,units}});
+function foodSearch(q){q=(q||'').trim().toLowerCase();if(!q)return[];const w=q.split(/\s+/);
+  const hit=(l,t)=>l.includes(t)||(t.length>3&&t.endsWith('es')&&l.includes(t.slice(0,-2)))||(t.length>2&&t.endsWith('s')&&l.includes(t.slice(0,-1)));
+  const wb=(l,t)=>new RegExp('(^|[^a-z])'+t.replace(/e?s$/,'')).test(l);
+  return FOODS.map((x,i)=>({x,i,l:x.n.toLowerCase()})).filter(o=>w.every(t=>hit(o.l,t))).sort((a,b)=>(w.filter(t=>wb(b.l,t)).length-w.filter(t=>wb(a.l,t)).length)||a.i-b.i).slice(0,8)}
+function unitLabel(a,u){const n=num(a);if(n===1||['g','oz','fl oz','tbsp','tsp'].includes(u)||/s$|\)$/.test(u))return`${r1(n)} ${u}`;if(u==='half cup')return`${r1(n)} half cups`;return`${r1(n)} ${u}${/(sh|ch|x)$/.test(u)?'es':'s'}`}
+function foodCalc(){const f=S.nf,fd=FOODS[f.sel];if(!fd)return null;const u=fd.units.find(x=>x[0]===f.unit)||fd.units[0];const g=num(f.amt)*u[1];const k=g/100;
+  return{g,cal:fd.cal*k,p:fd.p*k,c:fd.c*k,f:fd.f*k}}
+const r1=v=>String(Math.round(v*10)/10);
+function foodPrev(){const v=foodCalc(),T=tgt(cur());if(!v||!v.g)return'Enter an amount';return[T.showCal?r0(v.cal)+' cal':'','P '+r1(v.p)+'g','C '+r1(v.c)+'g','F '+r1(v.f)+'g'].filter(Boolean).join(' · ')+` <small>(${r0(v.g)} g)</small>`}
+function foodRes(){const L=foodSearch(S.nf.q);return L.length?`<div class="pick">${L.map(o=>`<button type="button" data-a="nPickFood" data-k="${o.i}">${esc(o.x.n)}<small>${esc(o.x.units[0][0]==='g'?'per 100 g':'1 '+o.x.units[0][0])} · ${o.x.units[0][0]==='g'?o.x.cal:r0(o.x.cal*o.x.units[0][1]/100)} cal</small></button>`).join('')}</div>`
+  :S.nf.q.trim()?`<p class="note">No match in the food list. Tap <b>Enter numbers myself</b> below, or try a simpler word like "rice" or "chicken".</p>`:''}
 function nSheet(){const f=S.nf;const seen=new Set();const rec=[];Object.values(S.nutri||{}).sort((a,b)=>b.day.localeCompare(a.day)).forEach(d=>(d.items||[]).slice().reverse().forEach(x=>{const k=x.name.toLowerCase();if(!seen.has(k)&&rec.length<12){seen.add(k);rec.push(x)}}));S._recent=rec;
-  const T=tgt(cur());
-  sheet(`<form data-s="nSave"><h3>Add food</h3><div class="seg" style="margin:0 0 8px">${MEALS.map(m=>`<button type="button" class="${f.meal===m?'on':''}" data-a="nMeal" data-k="${m}">${m}</button>`).join('')}</div>
-  ${rec.length?`<p class="note" style="margin:6px 0 4px">Tap to add again</p><div class="recent">${rec.map((x,k)=>`<button type="button" data-a="nRecent" data-k="${k}">${esc(x.name)}<small>${[T.showCal&&x.cal?r0(num(x.cal))+' cal':'',x.p?r0(num(x.p))+'g P':''].filter(Boolean).join(' · ')}</small></button>`).join('')}</div>`:''}
+  const T=tgt(cur());const manual=f.mode==='manual';const fd=f.sel!=null?FOODS[f.sel]:null;
+  const top=`<h3>Add food</h3><div class="seg" style="margin:0 0 8px">${MEALS.map(m=>`<button type="button" class="${f.meal===m?'on':''}" data-a="nMeal" data-k="${m}">${m}</button>`).join('')}</div>
+  ${rec.length&&!fd?`<p class="note" style="margin:6px 0 4px">Tap to add again</p><div class="recent">${rec.map((x,k)=>`<button type="button" data-a="nRecent" data-k="${k}">${esc(x.name)}<small>${[T.showCal&&x.cal?r0(num(x.cal))+' cal':'',x.p?r0(num(x.p))+'g P':''].filter(Boolean).join(' · ')}</small></button>`).join('')}</div>`:''}`;
+  if(manual)return sheet(`<form data-s="nSave">${top}
   <label for="nfn">Food</label><input id="nfn" data-f="nf" data-k="name" value="${esc(f.name)}" placeholder="e.g. Chicken and rice bowl" autocomplete="off">
   <div class="bgrid">${NT.filter(([k])=>k!=='cal'||T.showCal).map(([k,l,u])=>`<label>${l}${u?' ('+u+')':''}<input inputmode="decimal" data-f="nf" data-k="${k}" value="${esc(f[k])}" placeholder="–"></label>`).join('')}</div>
-  <p class="note">Only the name is needed. Add numbers from the label or an app like MyFitnessPal if you have them.</p>
-  <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Add</button></div></form>`,true)}
+  <p class="note">Only the name is needed. Add numbers from the label if you have them.</p>
+  <div class="row" style="margin-top:12px"><button type="button" class="link" data-a="nMode" data-k="search">Search foods instead</button><span style="flex:1"></span><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Add</button></div></form>`,true);
+  if(fd)return sheet(`<form data-s="nAddFood">${top}<div class="fpanel"><div class="row" style="justify-content:space-between"><b>${esc(fd.n)}</b><button type="button" class="link" data-a="nUnpick">Change</button></div>
+  <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="namt" inputmode="decimal" data-f="namt" value="${esc(f.amt)}" style="width:96px" aria-label="Amount"><select data-f="nunit" aria-label="Unit">${fd.units.map(([u])=>`<option${u===f.unit?' selected':''}>${esc(u)}</option>`).join('')}</select></div>
+  <p class="fprev" id="nprev">${foodPrev()}</p><p class="note" style="margin:0">Estimates from typical values. Check the label for exact numbers.</p></div>
+  <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Add</button></div></form>`,true);
+  sheet(`<form data-s="nAddFood">${top}<label for="nq">What did you eat?</label><input id="nq" type="search" data-f="nq" value="${esc(f.q||'')}" placeholder="Search foods, e.g. rice, eggs, banana" autocomplete="off">
+  <div id="nres">${foodRes()}</div>
+  <div class="row" style="margin-top:12px"><button type="button" class="link" data-a="nMode" data-k="manual">Enter numbers myself</button><span style="flex:1"></span><button type="button" class="btn" data-a="mClose">Cancel</button></div></form>`,true)}
 function applyPick(t){const P=S.pick,s=S.live;
   if(P.mode==='edit'){const n=Math.min(20,Math.max(1,parseInt(P.n)||3)),tm=t.type==='time';
     S.draft.day.exercises.push({id:uid(),name:t.name,type:t.type||'reps',notes:t.notes||'',ss:false,vid:t.vid||'',alts:cl(t.alts||[]),sets:t.sets&&t.sets.length?t.sets.map(x=>({r:x.r||'',w:x.w||'',t:x.t||''})):Array.from({length:n},()=>({r:tm?'':'10',w:'',t:tm?'30':''}))});
@@ -1273,6 +1301,9 @@ function onField(e){const el=e.target,f=el.dataset.f;if(!f)return;const v=el.val
     case'wnotes':S.live.notes=v;saveSession(S.live);break;
     case'mtext':S.mText=v;break;
     case'nf':S.nf[el.dataset.k]=v;break;
+    case'nq':{S.nf.q=v;const r=document.getElementById('nres');if(r)r.innerHTML=foodRes();break}
+    case'namt':{S.nf.amt=v;const p=document.getElementById('nprev');if(p)p.innerHTML=foodPrev();break}
+    case'nunit':{S.nf.unit=v;const p=document.getElementById('nprev');if(p)p.innerHTML=foodPrev();break}
     case'nt':S.nt[el.dataset.k]=v;break;
     case'ntcal':S.nt.showCal=el.checked;break;
     case'cmsg':S.cmsg=v;break;
@@ -1283,7 +1314,7 @@ function onField(e){const el=e.target,f=el.dataset.f;if(!f)return;const v=el.val
     case'pkn':S.pick.n=v;break;
   }}
 document.addEventListener('input',onField);
-document.addEventListener('change',e=>{if(e.target.dataset.f==='itarget')onField(e)});
+document.addEventListener('change',e=>{const f=e.target.dataset.f;if(f==='itarget'||f==='nunit')onField(e)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)closeSheet()});
 boot();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
