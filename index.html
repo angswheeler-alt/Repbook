@@ -256,9 +256,9 @@ function applyOB(){Object.values(OB).forEach(o=>{
   else if(o.t==='acc'){S.access=S.access||{};S.access[o.id]=o.on}})}
 const snapKey=()=>'repbook.snap.'+ident();
 function snap(){ls.set(snapKey(),{clients:S.clients,sessions:S.sessions,access:S.access||{},at:Date.now()})}
-async function loadTrainer(){const [a,b]=await Promise.all([sb.from('clients').select('id,data,client_access'),sb.from('sessions').select('id,data,by')]);
+async function loadTrainer(){const [a,b]=await Promise.all([sb.from('clients').select('id,data,client_access,client_token'),sb.from('sessions').select('id,data,by')]);
   if(a.error||b.error)throw a.error||b.error;
-  const C={},A={};a.data.forEach(r=>{C[r.id]={...r.data,id:r.id};A[r.id]=r.client_access});
+  const C={},A={},K={};a.data.forEach(r=>{C[r.id]={...r.data,id:r.id};A[r.id]=r.client_access;K[r.id]=r.client_token});S.ctok=K;
   const X={};b.data.forEach(r=>{X[r.id]={...r.data,id:r.id,by:r.by==='client'?'client':r.data.by}});
   S.clients=C;S.access=A;S.sessions=X;applyOB();
   if(S.live){if(S.sessions[S.live.id]||S.live.status==='active')S.sessions[S.live.id]=S.live}
@@ -826,15 +826,20 @@ const A={
     try{localStorage.setItem(TKEY,d.token)}catch(e){}
     if(await clientLoad(d.token)){go('chome');toast('Welcome!')}},
   installHelp:()=>sheet(`<h3>Add to home screen</h3><p class="note"><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.</p><p class="note"><b>Android:</b> in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p><p class="note">Repbook then opens full screen with its own icon.</p><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Got it</button></div>`),
-  cMenu:()=>sheet(`<h3>Options</h3><div class="pick"><button type="button" data-a="installHelp">Add Repbook to your home screen</button><button type="button" data-a="cOut">Sign out<small>You can sign back in with your name</small></button></div><div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Close</button></div>`),
-  cOut:async()=>{if(unsaved()&&!await ask(`${unsaved()} changes haven't saved yet. Sign out anyway and lose them?`,'Sign out','d'))return;ls.del(obKey);ls.del(snapKey());ls.del(TKEY);location.reload()},
+  cMenu:()=>sheet(`<h3>Options</h3><div class="pick">${ls.get('repbook.preview')?'<button type="button" data-a="cOut">Back to trainer view<small>You were previewing as this client</small></button>':''}<button type="button" data-a="installHelp">Add Repbook to your home screen</button><button type="button" data-a="cOut">Sign out<small>You can sign back in with your name</small></button></div><div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Close</button></div>`),
+  cOut:async()=>{if(unsaved()&&!await ask(`${unsaved()} changes haven't saved yet. Sign out anyway and lose them?`,'Sign out','d'))return;ls.del(obKey);ls.del(snapKey());ls.del(TKEY);ls.del('repbook.preview');location.reload()},
   copyMsg:()=>copyText(S.msg,'msgbox'),
   tSend:()=>{const c=cur();const parts=(c.name||'').trim().split(/\s+/);const first=parts[0]||'';const on=S.access?S.access[c.id]!==false:true;
     S.msg=`Hi ${first}! You can follow your program and log your own workouts here: ${SITE}\nTap "I'm a client" and sign in with your name: ${c.name}`;
     sheet(`<h3>Client access</h3>${parts.length<2?`<p class="note" style="color:var(--hot)">Add ${esc(first)}'s last name first (tap Edit). Clients sign in with first and last name.</p>`:''}
     <p class="note">${esc(first)} opens Repbook, taps <b>I'm a client</b> and types <b>${esc(c.name)}</b>. No account needed. They see their program and your last weights, and can log workouts on their own. Their goal and your notes stay private.</p>
     <textarea id="msgbox" readonly style="min-height:110px">${esc(S.msg)}</textarea>
+    <button class="btn" style="width:100%;margin-top:12px" data-a="preview">See what ${esc(first)} sees</button>
     <div class="row" style="margin-top:12px"><button class="btn ${on?'':'pri'}" data-a="tAccess">${on?'Turn off access':'Turn on access'}</button><span style="flex:1"></span><button class="btn" data-a="mClose">Done</button><button class="btn pri" data-a="copyMsg">Copy invite</button></div>`)},
+  preview:async()=>{const c=cur(),t=S.ctok&&S.ctok[c.id];if(!t){toast('Save this client first, then try again');return}
+    if(unsaved()){toast('Wait until everything says Saved');return}
+    if(!await ask(`Open the client view as ${c.name}? Workouts you log there count as ${c.name.split(' ')[0]}'s solo workouts. Tap Options, then Back to trainer view, to return.`,'Open client view'))return;
+    ls.set('repbook.preview',1);try{localStorage.setItem(TKEY,t)}catch(e){}location.reload()},
   tAccess:()=>{const c=cur();S.access=S.access||{};const on=S.access[c.id]===false;S.access[c.id]=on;enqueue('a'+c.id,{t:'acc',id:c.id,on});closeSheet();toast(on?'Access on':`${c.name} can't sign in now`)},
   importOld:()=>{S.mText='';sheet(`<h3>Move from old Repbook</h3><p class="note">In the old Repbook (inside Claude), tap <b>Move to new Repbook</b>, copy the message and paste it here.</p><textarea style="min-height:140px" data-f="mtext" placeholder="Paste here"></textarea><div class="row end" style="margin-top:12px"><button class="btn" data-a="mClose">Cancel</button><button class="btn pri" data-a="importGo">Import</button></div>`)},
   importGo:async()=>{const m=(S.mText||'').match(/RB1X\s*:\s*([A-Za-z0-9_\-\s]+)/);if(!m){toast("Couldn't find the move code in that message");return}
