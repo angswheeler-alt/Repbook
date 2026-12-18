@@ -1,4 +1,4 @@
-const CACHE='repbook-v3';
+const CACHE='repbook-v4';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

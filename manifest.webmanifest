@@ -1,6 +1,6 @@
 {
-  "name": "Repbook",
-  "short_name": "Repbook",
+  "name": "Trainvo",
+  "short_name": "Trainvo",
   "description": "Training log for personal trainers and their clients.",
   "start_url": "./",
   "scope": "./",

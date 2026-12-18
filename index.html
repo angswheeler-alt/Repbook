@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Repbook</title>
-<meta name="repbook-version" content="2026-12-17.1">
+<title>Trainvo</title>
+<meta name="repbook-version" content="2026-12-18.1">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1a32c9">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Repbook">
+<meta name="apple-mobile-web-app-title" content="Trainvo">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="claude:search" content="Repbook is a personal trainer's client log. Trainers keep client profiles, paste in a written workout program to turn it into training days, then run a live session with a large elapsed timer, logging weight, reps and timed sets while seeing what the client did last time. Each trainer signs in with email and sees only their own clients; clients sign in with their name to log their own workouts. Clean blue and white workout tracker, similar to a gym logbook or coaching app.">
+<meta name="claude:search" content="Trainvo is a personal trainer's client log. Trainers keep client profiles, paste in a written workout program to turn it into training days, then run a live session with a large elapsed timer, logging weight, reps and timed sets while seeing what the client did last time. Each trainer signs in with email and sees only their own clients; clients sign in with their name to log their own workouts. Clean blue and white workout tracker, similar to a gym logbook or coaching app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -62,7 +62,7 @@ main{padding:16px 0 120px}
 .acct{background:none;border:0;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center}
 .av.sm{width:36px;height:36px;font-size:14px}
 </style>
-<div id="app"><div class="wrap" style="padding-top:40px"><h1 style="font-size:40px">Repbook</h1><p class="mute">Loading your clients…</p></div></div>
+<div id="app"><div class="wrap" style="padding-top:40px"><h1 style="font-size:40px">Trainvo</h1><p class="mute">Loading your clients…</p></div></div>
 
 <style>
 .hero{background:var(--card);border-bottom:1px solid var(--line);padding:18px 0 0}
@@ -386,7 +386,7 @@ async function refresh(){if(document.hidden||unsaved()||['workout','editor','imp
   try{if(mode==='db'){await loadTrainer();if(S.view==='home'||S.view==='client')render()}else if(mode==='client'){const t=ctoken();if(t&&await clientLoad(t)&&S.view==='chome')render()}}catch(e){console.warn(e)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){flush();refresh()}});setInterval(refresh,45000);
 async function boot(){render();
-  if(!sb){mode='out';S.err='Repbook could not reach its server. Check your connection and reload.';render();return}
+  if(!sb){mode='out';S.err='Trainvo could not reach its server. Check your connection and reload.';render();return}
   sb.auth.onAuthStateChange((ev,session)=>{
     if(ev==='PASSWORD_RECOVERY'){S.recover=true;setTimeout(()=>A.newPw(),50)}
     if(ev==='SIGNED_OUT'&&mode==='db'){S.clients={};S.sessions={};S.live=null;mode='out';S.view='home';render()}});
@@ -596,7 +596,7 @@ function nutriTrainer(c){const T=tgt(c),N=(S.nutriAll||{})[c.id]||{};const first
   <div class="cstats"><div><b>${wk.filter(x=>x.n||x.water).length}/7</b><span>Days logged</span></div>${T.showCal?`<div><b>${avg('cal')?avg('cal').toLocaleString():'–'}</b><span>Avg calories</span></div>`:''}<div><b>${avg('p')||'–'}${avg('p')?'<small style="font-size:16px">g</small>':''}</b><span>Avg protein</span></div></div>
   ${Object.keys(N).length?`<div class="scroll"><table class="ntab"><thead><tr><th>Day</th>${cols.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
   ${days.map(k=>{const t=dayTot(N[k]);const ms=new Date(k+'T12:00').getTime();return`<tr data-a="nView" data-k="${k}" ${t.n?'class="tap"':''}><td>${esc(fShort(ms))}<small>${DN[(new Date(ms).getDay()+6)%7]}</small></td>${cols.map(([kk])=>{const v=kk==='water'?t.water:t[kk];return`<td class="${t.n||kk==='water'?cls(kk,v):''}">${t.n||(kk==='water'&&v)?r0(v):'–'}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
-  <p class="note">Green = on target. Tap a day to see the foods.</p>`:`<p class="note">Nothing logged yet. ${first} logs food in Repbook under <b>Nutrition</b>.</p>`}`}
+  <p class="note">Green = on target. Tap a day to see the foods.</p>`:`<p class="note">Nothing logged yet. ${first} logs food in Trainvo under <b>Nutrition</b>.</p>`}`}
 /* ---------- body weight & measurements ---------- */
 const BF=[['weight','Weight','lb'],['bf','Body fat','%'],['waist','Waist','in'],['hips','Hips','in'],['chest','Chest','in'],['arm','Arms','in'],['thigh','Thighs','in']];
 function bodyView(c,short){const ms=Object.values(S.measures||{}).filter(m=>m.cid===c.id).sort((a,b)=>a.date-b.date);const own=mode==='client';
@@ -676,8 +676,8 @@ function authV(){const a=S.auth||(S.auth={tab:'client',signup:false,email:'',pw:
     <label for="ap">Password</label><input id="ap" type="password" data-f="au" data-k="pw" value="${esc(a.pw)}" autocomplete="${a.signup?'new-password':'current-password'}" minlength="6" required>
     <button class="btn pri big" style="margin-top:18px">${a.signup?'Create trainer account':'Sign in'}</button>
     <div class="row" style="justify-content:center;margin-top:8px"><button type="button" class="link" data-a="authMode">${a.signup?'Have an account? Sign in':'New trainer? Create an account'}</button>${a.signup?'':'<button type="button" class="link" data-a="forgot">Forgot password?</button>'}</div></form>`;
-  return`<main class="wrap" style="padding-top:40px;max-width:520px"><h1 style="font-size:48px">Repbook</h1><p class="mute" style="margin:6px 0 20px">Training log for trainers and their clients.</p>${S.err?`<p class="note" style="color:var(--hot)">${esc(S.err)}</p>`:''}<div class="card">${tabs}${body}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="link" data-a="privacy">Privacy</button></div></main>`}
-function pendingV(){return`<main class="wrap" style="padding-top:40px;max-width:520px"><h1 style="font-size:44px">Almost there</h1><p class="mute" style="margin:6px 0 20px">Repbook is invite only. Enter the code from the trainer who invited you.</p>
+  return`<main class="wrap" style="padding-top:40px;max-width:520px"><h1 style="font-size:48px">Trainvo</h1><p class="mute" style="margin:6px 0 20px">Training log for trainers and their clients.</p>${S.err?`<p class="note" style="color:var(--hot)">${esc(S.err)}</p>`:''}<div class="card">${tabs}${body}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="link" data-a="privacy">Privacy</button></div></main>`}
+function pendingV(){return`<main class="wrap" style="padding-top:40px;max-width:520px"><h1 style="font-size:44px">Almost there</h1><p class="mute" style="margin:6px 0 20px">Trainvo is invite only. Enter the code from the trainer who invited you.</p>
   ${S.err?`<p class="note" style="color:var(--hot)">${esc(S.err)}</p>`:''}<form class="card" data-s="redeem"><label for="rc">Invite code</label><input id="rc" data-f="au" data-k="code" value="${esc((S.auth||{}).code||'')}" autocapitalize="characters" autocomplete="off" required>
   <button class="btn pri big" style="margin-top:16px">Activate my account</button></form><div class="row" style="justify-content:center;margin-top:12px"><button class="link" data-a="tOut">Sign out</button></div></main>`}
 function cPinV(){const a=S.pinset||(S.pinset={p1:'',p2:''});return`<main class="wrap" style="padding-top:40px;max-width:520px"><h1 style="font-size:40px">Create your PIN</h1>
@@ -689,10 +689,10 @@ function home(){
   if(mode==='client')return S.needPinSetup?cPinV():chome();
   if(mode==='pending')return pendingV();
   if(mode==='out')return authV();
-  if(mode==='loading')return`<main class="wrap" style="padding-top:48px"><h1 style="font-size:44px">Repbook</h1><p class="note">Loading…</p></main>`;
+  if(mode==='loading')return`<main class="wrap" style="padding-top:48px"><h1 style="font-size:44px">Trainvo</h1><p class="note">Loading…</p></main>`;
   const n=sorted().length;
   const note='';
-  const body=mode==='loading'?`<p class="note">Loading your clients…</p>`:!n?`<div class="empty"><h2>Add your first client</h2><p>Create a profile, paste in their program, and start logging sessions.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" data-a="newClient">+ New client</button><button class="btn" data-a="sample">Load a sample client</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="link" data-a="importOld">Move clients from old Repbook</button></div></div>`
+  const body=mode==='loading'?`<p class="note">Loading your clients…</p>`:!n?`<div class="empty"><h2>Add your first client</h2><p>Create a profile, paste in their program, and start logging sessions.</p><div class="row" style="justify-content:center;margin-top:16px"><button class="btn pri" data-a="newClient">+ New client</button><button class="btn" data-a="sample">Load a sample client</button></div><div class="row" style="justify-content:center;margin-top:8px"><button class="link" data-a="importOld">Move clients from old Trainvo</button></div></div>`
     :`<input type="search" placeholder="Search clients" value="${esc(S.q)}" data-f="q" aria-label="Search clients"><div id="clist">${clientCards()}</div>${S.dl?'<div class="row" style="margin-top:16px"><button class="btn" data-a="xlAll">Export all clients to Excel</button></div>':''}`;
   const who=mode==='db'?`<span class="sync mute" style="font-size:13px"></span><button class="acct" data-a="acct" aria-label="Account"><span class="av sm">${esc(initials(S.me||'Me'))}</span></button>`:'';
   const ht=S.htab||'clients';const htabs=`<nav class="tabs" style="margin-bottom:8px"><button class="${ht==='clients'?'on':''}" data-a="htab" data-k="clients">Clients</button><button class="${ht==='week'?'on':''}" data-a="htab" data-k="week">This week</button><button class="${ht==='tpl'?'on':''}" data-a="htab" data-k="tpl">Templates</button><button class="${ht==='me'?'on':''}" data-a="htab" data-k="me">Me</button></nav>`;
@@ -853,7 +853,7 @@ function libMatch(name){const nm=xKeyH(name);if(!nm)return null;return LIB.find(
 function vidEmbed(u){u=(u||'').trim();if(!u)return'';let m=u.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/)([\w-]{11})/);
   if(m)return`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&playsinline=1&modestbranding=1" title="Demo video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>`;
   m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/);if(m)return`<div class="vid"><iframe src="https://player.vimeo.com/video/${m[1]}?playsinline=1" title="Demo video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
-  return/^https:\/\//.test(u)?`<p class="note"><a href="${esc(u)}" target="_blank" rel="noopener">Open demo video</a> (opens outside Repbook; YouTube and Vimeo links play right here)</p>`:''}
+  return/^https:\/\//.test(u)?`<p class="note"><a href="${esc(u)}" target="_blank" rel="noopener">Open demo video</a> (opens outside Trainvo; YouTube and Vimeo links play right here)</p>`:''}
 function howSheet(e){const lib=libMatch(e.name),h=lib&&HOW[xKeyH(lib.name)];const c=cur()||{};const tn=mode==='client'?(c.trainer?c.trainer.split(' ')[0]:'your trainer'):'';
   sheet(`<h3>${esc(e.name)}</h3>${vidEmbed(e.vid)}
   ${h?`${lib.name.toLowerCase()!==(e.name||'').trim().toLowerCase()?`<p class="note">Guide for ${esc(lib.name)}</p>`:''}<div class="how"><div><b>Set up</b><p>${esc(h.setup)}</p></div><div><b>Do it</b><p>${esc(h.move)}</p></div><div class="avoid"><b>Avoid</b><p>${esc(h.avoid)}</p></div></div>`
@@ -990,13 +990,13 @@ function xClient(wb,c,ss,sheet,dash){
   xBand(ws,R.log,'TRAINING LOG BY WEEK  ·  fill the next empty week as the client trains',XC.gold,XC.navy);
   return ws}
 function buildXL(ExcelJS,list){
-  const wb=new ExcelJS.Workbook();wb.creator='Repbook';wb.calcProperties.fullCalcOnLoad=true;
+  const wb=new ExcelJS.Workbook();wb.creator='Trainvo';wb.calcProperties.fullCalcOnLoad=true;
   const dash=list.length>1,used=new Set();
   const nameFor=n=>{let b=(n||'Client').replace(/[\[\]:*?\/\\']/g,'').trim().slice(0,28)||'Client',s=b,i=2;while(used.has(s.toLowerCase())||s.toLowerCase()==='dashboard')s=b.slice(0,26)+' '+i++;used.add(s.toLowerCase());return s};
   const sheets=list.map(x=>nameFor(x.c.name));
   if(dash){const ws=wb.addWorksheet('Dashboard',{views:[{showGridLines:false}]});ws.columns=[2,26,30,10,16,10].map(w=>({width:w}));
     ws.mergeCells('B2:F2');const t=ws.getCell('B2');t.value='CLIENTS';t.fill=xFill(XC.navy);t.font={bold:true,size:16,color:{argb:'FFFFFFFF'}};t.alignment={vertical:'middle',indent:1};ws.getRow(2).height=30;
-    ws.getCell('B3').value='Exported from Repbook on '+fDate(Date.now());ws.getCell('B3').font={size:9,color:{argb:'FF596070'}};
+    ws.getCell('B3').value='Exported from Trainvo on '+fDate(Date.now());ws.getCell('B3').font={size:9,color:{argb:'FF596070'}};
     [['B','Client'],['C','Goal'],['D','Sessions'],['E','Last trained'],['F','Status']].forEach(([a,v])=>{const c=ws.getCell(a+5);c.value=v;c.fill=xFill(XC.lab);c.font={bold:true,size:10,color:{argb:'FFFFFFFF'}};c.alignment={vertical:'middle',indent:1}});
     list.forEach((x,k)=>{const r=6+k;['B','C','D','E','F'].forEach(a=>{const c=ws.getCell(a+r);c.fill=xFill(r%2?XC.stripe:XC.white);c.border=xBorder;c.font={size:10};c.alignment={vertical:'middle',indent:1}});
       const n=ws.getCell('B'+r);n.value={text:x.c.name,hyperlink:`#'${sheets[k]}'!A1`};n.font={size:10,color:{argb:'FF2343E8'},underline:true};
@@ -1012,7 +1012,7 @@ async function exportXL(list,fname){
   toast('Building Excel file…');
   try{const X=await loadXL();const wb=buildXL(X,list);const buf=await wb.xlsx.writeBuffer();
     await S.dl.save({filename:fname.replace(/[^\w\s.-]/g,'').replace(/\s+/g,' ').trim()+'.xlsx',data:new Blob([buf])});toast('Excel file saved')}
-  catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable'){toast('Open Repbook in a browser to save files');return}console.warn(e);toast("Couldn't build the Excel file. Try again.")}}
+  catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable'){toast('Open Trainvo in a browser to save files');return}console.warn(e);toast("Couldn't build the Excel file. Try again.")}}
 
 /* ---------- audio ---------- */
 function unlock(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume&&actx.resume()}catch(e){}}
@@ -1238,15 +1238,15 @@ const A={
   redeem:async()=>{S.err='';const code=((S.auth||{}).code||'').trim();const r=await sb.rpc('redeem_invite',{p_code:code,p_name:S.me||((S.auth||{}).name||'')});
     if(r.error||r.data.error){S.err=r.data&&r.data.error==='bad_code'?"That code doesn't work. Check it, or ask for a new one.":"Couldn't connect. Try again.";render();return}
     const {data}=await sb.auth.getSession();if(data.session)trainerStart(data.session.user)},
-  installHelp:()=>sheet(`<h3>Add to home screen</h3><p class="note"><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.</p><p class="note"><b>Android:</b> in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p><p class="note">Repbook then opens full screen with its own icon.</p><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Got it</button></div>`),
-  cMenu:()=>sheet(`<h3>Options</h3><div class="pick"><button type="button" data-a="privacy">Privacy</button>${ls.get('repbook.preview')?'':'<button type="button" data-a="cDelMe">Delete my data<small>Removes what you logged and signs you out</small></button>'}${ls.get('repbook.preview')?'<button type="button" data-a="cOut">Back to trainer view<small>You were previewing as this client</small></button>':''}<button type="button" data-a="installHelp">Add Repbook to your home screen</button><button type="button" data-a="cOut">Sign out<small>You can sign back in with your name</small></button></div><div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Close</button></div>`),
+  installHelp:()=>sheet(`<h3>Add to home screen</h3><p class="note"><b>iPhone:</b> open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.</p><p class="note"><b>Android:</b> in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>.</p><p class="note">Trainvo then opens full screen with its own icon.</p><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Got it</button></div>`),
+  cMenu:()=>sheet(`<h3>Options</h3><div class="pick"><button type="button" data-a="privacy">Privacy</button>${ls.get('repbook.preview')?'':'<button type="button" data-a="cDelMe">Delete my data<small>Removes what you logged and signs you out</small></button>'}${ls.get('repbook.preview')?'<button type="button" data-a="cOut">Back to trainer view<small>You were previewing as this client</small></button>':''}<button type="button" data-a="installHelp">Add Trainvo to your home screen</button><button type="button" data-a="cOut">Sign out<small>You can sign back in with your name</small></button></div><div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Close</button></div>`),
   cOut:async()=>{if(unsaved()&&!await ask(`${unsaved()} changes haven't saved yet. Sign out anyway and lose them?`,'Sign out','d'))return;ls.del(obKey);ls.del(snapKey());ls.del(TKEY);ls.del('repbook.preview');location.reload()},
   copyMsg:()=>copyText(S.msg,'msgbox'),
   cMsgSend:()=>{const s=S.sessions[S.sumId];const v=(S.cmsg||'').trim();closeSheet();if(!s||!v){return}s.msg=v;s.msgAt=Date.now();saveSession(s,true);render();toast('Sent to your trainer')},
   tSend:()=>{const c=cur();const parts=(c.name||'').trim().split(/\s+/);const first=parts[0]||'';const on=S.access?S.access[c.id]!==false:true;
     S.msg=`Hi ${first}! You can follow your program and log your own workouts here: ${SITE}\nTap "I'm a client" and sign in with your name: ${c.name}. The first time, you'll pick a 4-digit PIN.`;
     sheet(`<h3>Client access</h3>${parts.length<2?`<p class="note" style="color:var(--hot)">Add ${esc(first)}'s last name first (tap Edit). Clients sign in with first and last name.</p>`:''}
-    <p class="note">${esc(first)} opens Repbook, taps <b>I'm a client</b> and types <b>${esc(c.name)}</b>. No account needed. They see their program and your last weights, and can log workouts on their own. Their goal and your notes stay private.</p>
+    <p class="note">${esc(first)} opens Trainvo, taps <b>I'm a client</b> and types <b>${esc(c.name)}</b>. No account needed. They see their program and your last weights, and can log workouts on their own. Their goal and your notes stay private.</p>
     <textarea id="msgbox" readonly style="min-height:110px">${esc(S.msg)}</textarea>
     <button class="btn" style="width:100%;margin-top:12px" data-a="preview">See what ${esc(first)} sees</button>
     <div class="pick" style="margin-top:10px"><button type="button" data-a="tResetPin">Reset ${esc(first)}'s PIN<small>For a forgotten PIN. Signs them out on every device; they create a new PIN next sign-in.</small></button></div>
@@ -1261,15 +1261,15 @@ const A={
     ${L.length?`<div class="pick" style="margin-top:12px">${L.map(i=>`<button type="button" data-a="invCopy" data-k="${esc(i.code)}" ${i.used?'disabled':''}><b class="code">${esc(i.code)}</b>${i.note?' · '+esc(i.note):''}<small>${i.used?'Used'+(i.used_name?' by '+esc(i.used_name):'')+(i.used_at?' on '+esc(fShort(new Date(i.used_at).getTime())):''):'Not used yet · tap to copy invite'}</small></button>`).join('')}</div>`:''}
     <div class="row end" style="margin-top:14px"><button class="btn" data-a="mClose">Done</button></div>`,true)},
   invNew:async()=>{const r=await sb.rpc('create_invite',{p_note:S.inote||''});if(r.error||r.data.error){toast("Couldn't make a code. Try again");return}await A.invites();setTimeout(()=>A.invCopy({dataset:{k:r.data.code}}),50)},
-  invCopy:b=>{const code=b.dataset.k;S.msg=`You're invited to Repbook, a training log for trainers and clients.\n1. Open ${SITE}\n2. Tap "I'm a trainer", then "New trainer? Create an account"\n3. Enter invite code: ${code}`;
+  invCopy:b=>{const code=b.dataset.k;S.msg=`You're invited to Trainvo, a training log for trainers and clients.\n1. Open ${SITE}\n2. Tap "I'm a trainer", then "New trainer? Create an account"\n3. Enter invite code: ${code}`;
     sheet(`<h3>Invite code ${esc(code)}</h3><textarea id="msgbox" readonly style="min-height:120px">${esc(S.msg)}</textarea><div class="row end" style="margin-top:12px"><button class="btn" data-a="invites">Back</button><button class="btn pri" data-a="copyMsg">Copy invite</button></div>`,true)},
   privacy:()=>sheet(`<h3>Privacy</h3><div class="privacy">
-    <p><b>What Repbook stores:</b> names, workout programs and logs, messages, and, if used, food logs and body measurements.</p>
-    <p><b>Who can see it:</b> a client's data is visible to that client and their own trainer. Trainers can't see each other's clients. The Repbook owner can access the database to run and fix the app, and doesn't look at people's data otherwise.</p>
+    <p><b>What Trainvo stores:</b> names, workout programs and logs, messages, and, if used, food logs and body measurements.</p>
+    <p><b>Who can see it:</b> a client's data is visible to that client and their own trainer. Trainers can't see each other's clients. The Trainvo owner can access the database to run and fix the app, and doesn't look at people's data otherwise.</p>
     <p><b>How it's protected:</b> data is sent encrypted and stored with Supabase in the US. Each trainer's data is locked to their account, clients sign in with their name and a PIN, and wrong PINs lock after 5 tries.</p>
-    <p><b>What Repbook doesn't do:</b> no ads, and your data is never sold or shared with anyone else.</p>
+    <p><b>What Trainvo doesn't do:</b> no ads, and your data is never sold or shared with anyone else.</p>
     <p><b>Deleting:</b> clients can tap Options, then Delete my data. Trainers can delete their account, which removes all of their clients' data too. A trainer can also delete any single client.</p>
-    <p><b>Questions:</b> ask your trainer, or contact Samuel Ang, who runs Repbook.</p>
+    <p><b>Questions:</b> ask your trainer, or contact Samuel Ang, who runs Trainvo.</p>
     <p class="note">Last updated ${esc(fShort(new Date(2026,11,17).getTime()))}, 2026.</p></div><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Close</button></div>`,true),
   delAcct:async()=>{const v=await askText('Type DELETE to remove your account and all your clients\' data. This can\'t be undone.','','Delete forever');if((v||'').trim().toUpperCase()!=='DELETE')return;
     const r=await sb.rpc('delete_my_trainer_account');if(r.error||r.data.error){toast("Couldn't delete. Try again");return}ls.del(obKey);ls.del(snapKey());await sb.auth.signOut();location.reload()},
@@ -1285,7 +1285,7 @@ const A={
     const map={};let nc=0,ns=0;(d.clients||[]).forEach(c=>{const id=uid();map[c.id]=id;saveClient({...c,id});nc++});
     (d.sessions||[]).forEach(x=>{if(!map[x.cid])return;saveSession({...x,id:uid(),cid:map[x.cid]},true);ns++});
     closeSheet();render();toast(`Imported ${nc} clients and ${ns} sessions`)},
-  acct:()=>sheet(`<h3>${S.me?esc(S.me):'Your account'}</h3><p class="note">Your clients and sessions are private to you. Other trainers using Repbook only see their own.</p><div class="pick">${S.admin?'<button type="button" data-a="invites">Invite a trainer<small>Make an invite code and see who joined</small></button>':''}<button type="button" data-a="backup">Download backup<small>${(()=>{const t=ls.get('repbook.lastBackup.'+S.uid);return t?'Last backup '+fShort(t):'Never backed up'})()} · one file with all your data</small></button><button type="button" data-a="restore">Restore from a backup</button><button type="button" data-a="privacy">Privacy</button><button type="button" data-a="delAcct">Delete my account<small>Removes you and all your clients\' data</small></button><button type="button" data-a="importOld">Move from old Repbook<small>Bring clients over from the version inside Claude</small></button><button type="button" data-a="newPw">Change password</button><button type="button" data-a="installHelp">Add Repbook to your home screen</button><button type="button" data-a="tOut">Sign out${unsaved()?' <small>'+unsaved()+' changes not saved yet</small>':''}</button></div><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Done</button></div>`),
+  acct:()=>sheet(`<h3>${S.me?esc(S.me):'Your account'}</h3><p class="note">Your clients and sessions are private to you. Other trainers using Trainvo only see their own.</p><div class="pick">${S.admin?'<button type="button" data-a="invites">Invite a trainer<small>Make an invite code and see who joined</small></button>':''}<button type="button" data-a="backup">Download backup<small>${(()=>{const t=ls.get('repbook.lastBackup.'+S.uid);return t?'Last backup '+fShort(t):'Never backed up'})()} · one file with all your data</small></button><button type="button" data-a="restore">Restore from a backup</button><button type="button" data-a="privacy">Privacy</button><button type="button" data-a="delAcct">Delete my account<small>Removes you and all your clients\' data</small></button><button type="button" data-a="importOld">Move from old Trainvo<small>Bring clients over from the version inside Claude</small></button><button type="button" data-a="newPw">Change password</button><button type="button" data-a="installHelp">Add Trainvo to your home screen</button><button type="button" data-a="tOut">Sign out${unsaved()?' <small>'+unsaved()+' changes not saved yet</small>':''}</button></div><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Done</button></div>`),
   forgot:()=>{S.mText=S.auth.email||'';sheet(`<form data-s="forgotGo"><h3>Reset password</h3><p class="note">We'll email you a link to set a new password.</p><input type="email" data-f="mtext" value="${esc(S.mText)}" placeholder="Email" required><div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Send link</button></div></form>`)},
   forgotGo:async()=>{const r=await sb.auth.resetPasswordForEmail(S.mText.trim(),{redirectTo:SITE});closeSheet();toast(r.error?"Couldn't send it. Try again in a minute":'Check your email for the reset link')},
   newPw:()=>{S.mText='';sheet(`<form data-s="newPwGo"><h3>${S.recover?'Set a new password':'Change password'}</h3><input type="password" data-f="mtext" minlength="6" placeholder="New password (6+ characters)" autocomplete="new-password" required><div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Save</button></div></form>`)},
@@ -1298,13 +1298,13 @@ const A={
       const q=t=>sb.from(t).select('*');const [c,se,tp,m,n]=await Promise.all([q('clients'),q('sessions'),q('templates'),q('measures'),q('nutrition')]);
       const err=c.error||se.error||tp.error||m.error||n.error;if(err)throw err;
       const strip=r=>{const x={...r};delete x.pin_hash;delete x.pin_fail;delete x.pin_lock;delete x.client_token;return x};
-      const data={app:'Repbook',version:1,exported_at:new Date().toISOString(),trainer:S.me||'',clients:c.data.map(strip),sessions:se.data,templates:tp.data,measures:m.data,nutrition:n.data};
-      saveFile(`Repbook backup ${today()}.json`,new Blob([JSON.stringify(data)],{type:'application/json'}));
+      const data={app:'Trainvo',version:1,exported_at:new Date().toISOString(),trainer:S.me||'',clients:c.data.map(strip),sessions:se.data,templates:tp.data,measures:m.data,nutrition:n.data};
+      saveFile(`Trainvo backup ${today()}.json`,new Blob([JSON.stringify(data)],{type:'application/json'}));
       ls.set('repbook.lastBackup.'+S.uid,Date.now());closeSheet();render();toast(`Backup saved: ${data.clients.length} clients, ${data.sessions.length} sessions`)}
     catch(e){console.warn(e);toast("Couldn't make the backup. Check your connection")}},
   restore:()=>{const i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=async()=>{const f=i.files[0];if(!f)return;
-      let d;try{d=JSON.parse(await f.text())}catch(e){toast("That file isn't a Repbook backup");return}
-      if(d.app!=='Repbook'||!Array.isArray(d.clients)){toast("That file isn't a Repbook backup");return}
+      let d;try{d=JSON.parse(await f.text())}catch(e){toast("That file isn't a Trainvo backup");return}
+      if((d.app!=='Trainvo'&&d.app!=='Repbook')||!Array.isArray(d.clients)){toast("That file isn't a Trainvo backup");return}
       if(!await ask(`Restore ${d.clients.length} clients, ${(d.sessions||[]).length} sessions, ${(d.templates||[]).length} templates from ${fShort(new Date(d.exported_at).getTime())}? Anything with the same ID is replaced with the backup copy. Nothing else is deleted.`,'Restore'))return;
       toast('Restoring…');const up=async(t,rows,map)=>{for(let k=0;k<rows.length;k+=200){const r=await sb.from(t).upsert(rows.slice(k,k+200).map(map));if(r.error)throw r.error}};
       try{await up('clients',d.clients,r=>({id:r.id,data:r.data,client_access:r.client_access!==false}));
@@ -1433,7 +1433,7 @@ boot();
 const APP_VER=(document.querySelector('meta[name=repbook-version]')||{}).content||'';
 async function checkUpdate(){if(location.protocol!=='https:'||S.updReady)return;try{const r=await fetch(SITE+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/name="repbook-version" content="([^"]+)"/);
   if(m&&m[1]!==APP_VER){S.updReady=true;showUpd()}}catch(e){}}
-function showUpd(){if(document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>A new version of Repbook is ready</span><button data-a="doUpdate">Refresh</button>';document.body.appendChild(d)}
+function showUpd(){if(document.getElementById('upd'))return;const d=document.createElement('div');d.id='upd';d.innerHTML='<span>A new version of Trainvo is ready</span><button data-a="doUpdate">Refresh</button>';document.body.appendChild(d)}
 setTimeout(checkUpdate,8000);setInterval(checkUpdate,30*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
 }
