@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trainvo</title>
-<meta name="trainvo-version" content="2026-12-18.2">
+<meta name="trainvo-version" content="2026-12-18.3">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1a32c9">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -178,6 +178,7 @@ main{padding:16px 0 120px}
 .chk2{display:flex;align-items:center;gap:8px;font-weight:600;margin-top:14px}.chk2 input{width:22px;height:22px}
 .fsec{margin:12px 0 4px;font-weight:600}
 .fpanel{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:8px}.fpanel b{font-weight:600}
+.scanbox{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:4/3;margin:6px 0 10px}.scanbox video{width:100%;height:100%;object-fit:cover;display:block}.scanbox i{position:absolute;left:12%;right:12%;top:50%;height:2px;background:#ff4d4d;box-shadow:0 0 8px #ff4d4d}.scanbox p{position:absolute;inset:auto 0 0 0;margin:0;padding:8px 12px;color:#fff;font-size:14px;background:linear-gradient(transparent,rgba(0,0,0,.7));text-align:center}.qrow{display:flex;gap:8px;align-items:center}.qrow input{flex:1}.qrow .btn{flex:none;white-space:nowrap}
 .fprev{font-weight:700;font-size:17px;margin:10px 0 4px;font-variant-numeric:tabular-nums}.fprev small{font-weight:400;color:var(--mute);font-size:13px}
 .pin{letter-spacing:.6em;font-size:24px;text-align:center;font-weight:700;max-width:200px}
 .code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.08em}
@@ -823,8 +824,8 @@ function render(){setTimeout(setSync,0);const f={home,client,editor,import:impor
 function go(v,extra){Object.assign(S,extra||{});S.view=v;render();scrollTo(0,0)}
 
 /* ---------- sheets ---------- */
-function sheet(html,noFocus){modal.innerHTML=`<div class="scrim" data-a="mClose"></div><div class="sheet" role="dialog" aria-modal="true">${html}</div>`;modal.hidden=false;const f=!noFocus&&modal.querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),40)}
-function closeSheet(){modal.hidden=true;modal.innerHTML='';if(S.mRes){const r=S.mRes;S.mRes=null;r(null)}}
+function sheet(html,noFocus){scanStop();modal.innerHTML=`<div class="scrim" data-a="mClose"></div><div class="sheet" role="dialog" aria-modal="true">${html}</div>`;modal.hidden=false;const f=!noFocus&&modal.querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),40)}
+function closeSheet(){scanStop();modal.hidden=true;modal.innerHTML='';if(S.mRes){const r=S.mRes;S.mRes=null;r(null)}}
 function ask(msg,ok,danger){return new Promise(res=>{closeSheet();S.mRes=res;S.mKind='ok';sheet(`<h3>${esc(msg)}</h3><div class="row end"><button class="btn" data-a="mClose">Cancel</button><button class="btn ${danger?'dan':'pri'}" data-a="mOk">${esc(ok||'OK')}</button></div>`)})}
 function askText(title,val,ok){return new Promise(res=>{closeSheet();S.mRes=res;S.mKind='text';S.mText=val||'';sheet(`<form data-s="mOk"><h3>${esc(title)}</h3><input data-f="mtext" value="${esc(val||'')}" aria-label="${esc(title)}"><div class="row end" style="margin-top:14px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">${esc(ok||'Save')}</button></div></form>`)})}
 function clientSheet(){const f=S.form;sheet(`<form data-s="saveForm"><h3>${f.id?'Edit client':'New client'}</h3>
@@ -1050,6 +1051,9 @@ const A={
   nMode:b=>{S.nf.mode=b.dataset.k;nSheet()},
   nPickFood:b=>pickFood(FOODS[+b.dataset.k]),
   nPickUsda:b=>{const x=(S.usda||[])[+b.dataset.k];if(x)pickFood(x)},
+  nScan:()=>scanOpen(),
+  nAdd2:()=>{S.nf.mode='search';nSheet()},
+  nScanType:()=>{const v=(S.nf.code||'').replace(/\D/g,'');if(v.length<8){toast('Barcodes are 8 to 14 digits');return}scanFound(v)},
   nUnpick:()=>{S.nf.fd=null;nSheet();setTimeout(()=>{const r=document.getElementById('nres');if(r)r.innerHTML=foodRes()},0)},
   nAddFood:()=>{const f=S.nf,fd=f.fd;if(!fd){const q=(f.q||'').trim();const L=foodSearch(q);if(L.length===1)pickFood(L[0].x);return}const v=foodCalc();if(!v||!v.g){toast('Enter an amount');return}
     const day=S.nday||today();const d=cl((S.nutri||{})[day]||{day,items:[],water:0});d.items=d.items||[];
@@ -1267,10 +1271,10 @@ const A={
     <p><b>What Trainvo stores:</b> names, workout programs and logs, messages, and, if used, food logs and body measurements.</p>
     <p><b>Who can see it:</b> a client's data is visible to that client and their own trainer. Trainers can't see each other's clients. The Trainvo owner can access the database to run and fix the app, and doesn't look at people's data otherwise.</p>
     <p><b>How it's protected:</b> data is sent encrypted and stored with Supabase in the US. Each trainer's data is locked to their account, clients sign in with their name and a PIN, and wrong PINs lock after 5 tries.</p>
-    <p><b>What Trainvo doesn't do:</b> no ads, and your data is never sold or shared with anyone else.</p>
+    <p><b>Food lookups:</b> food searches and scanned barcode numbers are sent to the USDA food database and Open Food Facts to find nutrition info. Nothing else goes with them. When you scan, the camera picture stays on your phone and only the barcode number is sent.</p><p><b>What Trainvo doesn't do:</b> no ads, and your data is never sold or shared with anyone else.</p>
     <p><b>Deleting:</b> clients can tap Options, then Delete my data. Trainers can delete their account, which removes all of their clients' data too. A trainer can also delete any single client.</p>
     <p><b>Questions:</b> ask your trainer, or contact Samuel Ang, who runs Trainvo.</p>
-    <p class="note">Last updated ${esc(fShort(new Date(2026,11,17).getTime()))}, 2026.</p></div><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Close</button></div>`,true),
+    <p class="note">Last updated ${esc(fShort(new Date(2026,11,18).getTime()))}, 2026.</p></div><div class="row end" style="margin-top:14px"><button class="btn pri" data-a="mClose">Close</button></div>`,true),
   delAcct:async()=>{const v=await askText('Type DELETE to remove your account and all your clients\' data. This can\'t be undone.','','Delete forever');if((v||'').trim().toUpperCase()!=='DELETE')return;
     const r=await sb.rpc('delete_my_trainer_account');if(r.error||r.data.error){toast("Couldn't delete. Try again");return}ls.del(obKey);ls.del(snapKey());await sb.auth.signOut();location.reload()},
   cDelMe:async()=>{if(!await ask('Delete everything you logged (solo workouts, food, measurements, messages) and sign out? Your trainer keeps the sessions they ran with you. This can\'t be undone.','Delete my data','d'))return;
@@ -1359,6 +1363,40 @@ function usdaSearch(){const q=(S.nf&&S.nf.q||'').trim();clearTimeout(usdaT);if(q
   usdaT=setTimeout(async()=>{S.usdaBusy=true;S.usdaQ=q;try{const r=await sb.functions.invoke('food-search',{body:{q}});
       if(S.usdaQ!==q)return;const d=r.data||{};S.usdaErr=!!(r.error||d.error);S.usda=(d.foods||[]).map(x=>({...x,units:[...(x.units||[]),['g',1],['oz',28.35]].filter((u,i,a)=>u[1]>0&&a.findIndex(v=>v[0]===u[0])===i)}))}
     catch(e){S.usdaErr=true;S.usda=[]}S.usdaBusy=false;const el=document.getElementById('nres');if(el&&S.nf&&(S.nf.q||'').trim()===q)el.innerHTML=foodRes()},450)}
+// Barcode scanning: native detector where the browser has one, else a small decoder loaded on first use
+const BD_URL='https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js';const BC_FMT=['ean_13','ean_8','upc_a','upc_e'];
+let scanS=null,scanT=null,scanDet=null;
+function scanStop(){clearTimeout(scanT);scanT=null;if(scanS){scanS.getTracks().forEach(t=>t.stop());scanS=null}}
+async function getDetector(){if(scanDet)return scanDet;
+  try{if('BarcodeDetector' in window){const f=await window.BarcodeDetector.getSupportedFormats();if(f.includes('ean_13')){scanDet=new window.BarcodeDetector({formats:BC_FMT});return scanDet}}}catch(e){}
+  if(!window.BarcodeDetectionAPI)await new Promise((ok,no)=>{const t=document.createElement('script');t.src=BD_URL;t.onload=ok;t.onerror=no;document.head.appendChild(t)});
+  scanDet=new window.BarcodeDetectionAPI.BarcodeDetector({formats:BC_FMT});return scanDet}
+function scanSheet(msg,cam){S.nf.code=S.nf.code||'';sheet(`<form data-s="nScanType"><h3>Scan a barcode</h3>${cam?`<div class="scanbox"><video id="scanv" playsinline muted autoplay></video><i></i><p id="scanmsg">${esc(msg)}</p></div>`:`<p class="note">${esc(msg)}</p>`}
+  <label for="ncode">Or type the numbers under the barcode</label><div class="qrow"><input id="ncode" inputmode="numeric" data-f="ncode" value="${esc(S.nf.code)}" placeholder="e.g. 049000028911" autocomplete="off"><button class="btn">Look up</button></div>
+  <p class="note">Works for packaged foods. For fresh food, search instead.</p>
+  <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="nAdd2">Back</button></div></form>`,true)}
+async function scanOpen(){const md=navigator.mediaDevices;if(!md||!md.getUserMedia){scanSheet("This browser can't use the camera here.",false);return}
+  scanSheet('Starting camera…',true);
+  try{const st=await md.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+    const v=document.getElementById('scanv');if(!v){st.getTracks().forEach(t=>t.stop());return}scanS=st;v.srcObject=st;await v.play().catch(()=>{});
+    const m=document.getElementById('scanmsg');if(m)m.textContent='Point at the barcode';
+    let det;try{det=await getDetector()}catch(e){if(m)m.textContent="Scanner didn't load. Type the numbers below.";return}
+    const loop=async()=>{if(!scanS||!v.isConnected)return;try{if(v.readyState>=2){const r=await det.detect(v);const c=r&&r[0]&&String(r[0].rawValue||'').replace(/\D/g,'');if(c&&c.length>=8){if(navigator.vibrate)navigator.vibrate(60);scanFound(c);return}}}catch(e){}scanT=setTimeout(loop,180)};loop()}
+  catch(e){scanStop();scanSheet(e&&e.name==='NotAllowedError'?'Camera access is off. Allow it in your browser settings, or type the numbers below.':"Couldn't open the camera. Type the numbers below.",false)}}
+const bcCache={};
+function offFood(p){const n=p.nutriments||{};let cal=n['energy-kcal_100g'];if(cal==null&&n['energy_100g']!=null)cal=n['energy_100g']/4.184;
+  const P=+n.proteins_100g||0,C=+n.carbohydrates_100g||0,F=+n.fat_100g||0;if(cal==null&&!P&&!C&&!F)return null;if(cal==null)cal=4*P+4*C+9*F;
+  const nm=String(p.product_name_en||p.product_name||'').trim();if(!nm)return null;const br=String(p.brands||'').split(',')[0].trim();
+  const units=[];const sq=+p.serving_quantity;if(sq>0)units.push([`serving (${String(p.serving_size||sq+' g').replace(/\s*\(([^)]*)\)/g,', $1').slice(0,28)})`,sq]);units.push(['g',1],['oz',28.35]);
+  return{n:(br&&!nm.toLowerCase().includes(br.toLowerCase())?`${nm} (${br})`:nm).slice(0,90),src:'Brand',cal:Math.round(cal),p:+P.toFixed(1),c:+C.toFixed(1),f:+F.toFixed(1),units}}
+async function bcLookup(code){if(bcCache[code]!==undefined)return bcCache[code];
+  const usda=sb?sb.functions.invoke('food-search',{body:{upc:code}}).then(r=>{const x=((r.data||{}).foods||[])[0];return x?{...x,units:[...(x.units||[]),['g',1],['oz',28.35]].filter((u,i,a)=>u[1]>0&&a.findIndex(v=>v[0]===u[0])===i)}:null}).catch(()=>null):Promise.resolve(null);
+  const off=fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_en,brands,nutriments,serving_size,serving_quantity`).then(r=>r.json()).then(d=>d&&d.status===1&&d.product?offFood(d.product):null).catch(()=>null);
+  const [a,b]=await Promise.all([usda,off]);const fd=a||b||null;if(fd)bcCache[code]=fd;return fd}
+async function scanFound(code){scanStop();S.nf.code=code;sheet(`<h3>Scan a barcode</h3><p class="note">Looking up ${esc(code)}…</p>`,true);
+  const fd=await bcLookup(code);if(!S.nf||document.querySelector('.sheet h3')?.textContent!=='Scan a barcode')return;
+  if(fd){S.nf.mode='search';pickFood(fd);return}
+  S.nf.mode='manual';S.nf.name='';nSheet();toast("That barcode isn't in the food databases yet. Add it from the label.")}
 function nSheet(){const f=S.nf;const seen=new Set();const rec=[];Object.values(S.nutri||{}).sort((a,b)=>b.day.localeCompare(a.day)).forEach(d=>(d.items||[]).slice().reverse().forEach(x=>{const k=x.name.toLowerCase();if(!seen.has(k)&&rec.length<12){seen.add(k);rec.push(x)}}));S._recent=rec;
   const T=tgt(cur());const manual=f.mode==='manual';const fd=f.fd||null;
   const top=`<h3>Add food</h3><div class="seg" style="margin:0 0 8px">${MEALS.map(m=>`<button type="button" class="${f.meal===m?'on':''}" data-a="nMeal" data-k="${m}">${m}</button>`).join('')}</div>
@@ -1372,7 +1410,7 @@ function nSheet(){const f=S.nf;const seen=new Set();const rec=[];Object.values(S
   <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input id="namt" inputmode="decimal" data-f="namt" value="${esc(f.amt)}" style="width:96px" aria-label="Amount"><select data-f="nunit" aria-label="Unit">${fd.units.map(([u])=>`<option${u===f.unit?' selected':''}>${esc(u)}</option>`).join('')}</select></div>
   <p class="fprev" id="nprev">${foodPrev()}</p><p class="note" style="margin:0">Estimates from typical values. Check the label for exact numbers.</p></div>
   <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="mClose">Cancel</button><button class="btn pri">Add</button></div></form>`,true);
-  sheet(`<form data-s="nAddFood">${top}<label for="nq">What did you eat?</label><input id="nq" type="search" data-f="nq" value="${esc(f.q||'')}" placeholder="Search foods, e.g. rice, eggs, banana" autocomplete="off">
+  sheet(`<form data-s="nAddFood">${top}<label for="nq">What did you eat?</label><div class="qrow"><input id="nq" type="search" data-f="nq" value="${esc(f.q||'')}" placeholder="Search foods, e.g. rice, eggs, banana" autocomplete="off"><button type="button" class="btn" data-a="nScan" aria-label="Scan a barcode">Scan</button></div>
   <div id="nres">${foodRes()}</div>
   <div class="row" style="margin-top:12px"><button type="button" class="link" data-a="nMode" data-k="manual">Enter numbers myself</button><span style="flex:1"></span><button type="button" class="btn" data-a="mClose">Cancel</button></div></form>`,true)}
 function applyPick(t){const P=S.pick,s=S.live;
@@ -1406,6 +1444,7 @@ function onField(e){const el=e.target,f=el.dataset.f;if(!f)return;const v=el.val
     case'wnotes':S.live.notes=v;saveSession(S.live);break;
     case'mtext':S.mText=v;break;
     case'nf':S.nf[el.dataset.k]=v;break;
+    case'ncode':{S.nf.code=v;break}
     case'nq':{S.nf.q=v;const r=document.getElementById('nres');if(r)r.innerHTML=foodRes();usdaSearch();break}
     case'namt':{S.nf.amt=v;const p=document.getElementById('nprev');if(p)p.innerHTML=foodPrev();break}
     case'nunit':{S.nf.unit=v;const p=document.getElementById('nprev');if(p)p.innerHTML=foodPrev();break}
